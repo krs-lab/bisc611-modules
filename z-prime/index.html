@@ -81,6 +81,10 @@
   h1 { font-size: clamp(24px, 5vw, 32px); line-height: 1.15; margin: 0 0 6px; }
   .lede { margin: 0; max-width: 62ch; opacity: .95; }
   h2 { font-size: 20px; margin: 28px 0 10px; color: var(--ud); }
+  main > section:first-child h2 { margin-top: 0; }
+  #controls-h + .grid2 { margin-top: 16px; }
+  .card.intro { border-left: 4px solid var(--ud); }
+  .card.intro p:last-child { margin-bottom: 0; }
   h3 { font-size: 16px; margin: 0 0 8px; }
   p { margin: 0 0 10px; }
   .muted { color: var(--muted); }
@@ -194,46 +198,6 @@
 
 <main class="wrap">
 
-  <section aria-labelledby="controls-h">
-    <h2 id="controls-h" class="sr-only">Controls</h2>
-    <div class="grid2">
-      <div class="card">
-        <div class="ctrl-title"><span class="swatch sw-pos"></span>Positive control <span class="muted small">(e.g. full signal)</span></div>
-        <div class="field">
-          <label for="mp-r">Mean, μ<sub>p</sub> <span class="muted">signal units</span></label>
-          <div class="row"><input id="mp-r" type="range" min="0" max="2000" step="10"><input id="mp-n" type="number" min="0" max="2000" step="10" aria-label="Positive control mean"></div>
-        </div>
-        <div class="field">
-          <label for="sp-r">Standard deviation, σ<sub>p</sub></label>
-          <div class="row"><input id="sp-r" type="range" min="1" max="400" step="1"><input id="sp-n" type="number" min="1" max="400" step="1" aria-label="Positive control standard deviation"></div>
-        </div>
-      </div>
-      <div class="card">
-        <div class="ctrl-title"><span class="swatch sw-neg"></span>Negative control <span class="muted small">(e.g. background)</span></div>
-        <div class="field">
-          <label for="mn-r">Mean, μ<sub>n</sub> <span class="muted">signal units</span></label>
-          <div class="row"><input id="mn-r" type="range" min="0" max="2000" step="10"><input id="mn-n" type="number" min="0" max="2000" step="10" aria-label="Negative control mean"></div>
-        </div>
-        <div class="field">
-          <label for="sn-r">Standard deviation, σ<sub>n</sub></label>
-          <div class="row"><input id="sn-r" type="range" min="1" max="400" step="1"><input id="sn-n" type="number" min="1" max="400" step="1" aria-label="Negative control standard deviation"></div>
-        </div>
-      </div>
-    </div>
-    <div class="card" style="margin-top:12px">
-      <div class="field" style="margin-top:0">
-        <label for="n-r">Replicate wells per control, n</label>
-        <div class="row"><input id="n-r" type="range" min="2" max="96" step="1"><input id="n-n" type="number" min="2" max="96" step="1" aria-label="Replicate wells per control"></div>
-      </div>
-      <div class="btns">
-        <button id="resample" class="primary" type="button">Resample wells</button>
-        <button id="reset" type="button">Reset</button>
-        <label class="check"><input id="show-true" type="checkbox"> Show true populations</label>
-      </div>
-      <p class="muted small" style="margin:8px 0 0">The sliders set the <em>true</em> behaviour of each control. Each “experiment” draws n wells at random from those populations, and Z′ is calculated from the wells you actually measured, just as you would at the bench.</p>
-    </div>
-  </section>
-
   <section aria-labelledby="results-h">
     <h2 id="results-h">This experiment</h2>
     <div class="metrics" aria-live="polite">
@@ -288,6 +252,52 @@
       </div>
       <svg id="plot" role="img" aria-label="Distribution of positive and negative control wells"></svg>
       <p class="muted small" style="margin-top:4px">Curves are normal distributions fitted to the wells you measured, drawn at equal height. Each dot is one well.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="controls-h">
+    <h2 id="controls-h" class="sr-only">Controls</h2>
+    <div class="grid2">
+      <div class="card intro">
+        <h3>How to use this page</h3>
+        <p class="small">The sliders set the <em>true</em> behaviour of each control: its mean signal and how much individual wells scatter around it (the SD).</p>
+        <p class="small">Each “experiment” draws n wells at random from those populations, and Z′ is calculated from the wells you actually measured, just as you would at the bench.</p>
+        <p class="small">Move a slider and watch the plot above. Press <strong>Resample wells</strong> to repeat the same experiment with fresh wells.</p>
+      </div>
+      <div class="card">
+        <div class="ctrl-title"><span class="swatch sw-pos"></span>Positive control <span class="muted small">(e.g. full signal)</span></div>
+        <div class="field">
+          <label for="mp-r">Mean, μ<sub>p</sub> <span class="muted">signal units</span></label>
+          <div class="row"><input id="mp-r" type="range" min="0" max="2000" step="10"><input id="mp-n" type="number" min="0" max="2000" step="10" aria-label="Positive control mean"></div>
+        </div>
+        <div class="field">
+          <label for="sp-r">Standard deviation, σ<sub>p</sub></label>
+          <div class="row"><input id="sp-r" type="range" min="1" max="400" step="1"><input id="sp-n" type="number" min="1" max="400" step="1" aria-label="Positive control standard deviation"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ctrl-title"><span class="swatch sw-neg"></span>Negative control <span class="muted small">(e.g. background)</span></div>
+        <div class="field">
+          <label for="mn-r">Mean, μ<sub>n</sub> <span class="muted">signal units</span></label>
+          <div class="row"><input id="mn-r" type="range" min="0" max="2000" step="10"><input id="mn-n" type="number" min="0" max="2000" step="10" aria-label="Negative control mean"></div>
+        </div>
+        <div class="field">
+          <label for="sn-r">Standard deviation, σ<sub>n</sub></label>
+          <div class="row"><input id="sn-r" type="range" min="1" max="400" step="1"><input id="sn-n" type="number" min="1" max="400" step="1" aria-label="Negative control standard deviation"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ctrl-title">Replicates</div>
+        <div class="field">
+          <label for="n-r">Replicate wells per control, n</label>
+          <div class="row"><input id="n-r" type="range" min="2" max="96" step="1"><input id="n-n" type="number" min="2" max="96" step="1" aria-label="Replicate wells per control"></div>
+        </div>
+        <div class="btns">
+          <button id="resample" class="primary" type="button">Resample wells</button>
+          <button id="reset" type="button">Reset</button>
+          <label class="check"><input id="show-true" type="checkbox"> Show true populations</label>
+        </div>
+      </div>
     </div>
   </section>
 
