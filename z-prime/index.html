@@ -93,6 +93,7 @@
   .ctrl-col { display: grid; gap: 12px; }
   .results { margin-top: 18px; }
   .results .figure { margin-top: 12px; }
+  .key-line { width: 16px; height: 0; display: inline-block; border-top: 2px solid var(--muted); }
   .halo { paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
   .card.intro { border-left: 4px solid var(--ud); }
   .card.intro p:last-child { margin-bottom: 0; }
@@ -373,7 +374,119 @@
 
   <section aria-labelledby="kinetic-h" class="module">
     <h2 id="kinetic-h">Kinetic assay</h2>
-    <div class="card"><p class="muted" style="margin:0">Coming soon: a second explorer for assays read as a rate, with signal followed over time.</p></div>
+    <p class="muted">Each well is read every minute for 10 minutes. A straight line is fitted to each well, and its slope (the rate) is the value you use to calculate Z′.</p>
+
+    <div class="card intro">
+      <h4>How to use this section</h4>
+      <p class="small">The sliders set each control’s <em>true</em> rate (slope, in signal units per minute) and how much that rate varies from well to well (the SD of the slopes).</p>
+      <p class="small">Every reading also carries a small, fixed amount of instrument noise that you can’t change, so no well’s points fall exactly on a line. The fitted slopes appear in the second plot, and Z′ is calculated from them.</p>
+      <p class="small">Move a slider and watch both plots. Press <strong>Resample wells</strong> to repeat the same experiment with fresh wells.</p>
+    </div>
+
+    <div class="figure" style="margin-top:0">
+      <div class="legend">
+        <span><span class="swatch sw-pos"></span>Positive wells</span>
+        <span><span class="swatch sw-neg"></span>Negative wells</span>
+        <span><span class="key-line"></span>line fitted to one well</span>
+      </div>
+      <svg id="k-curves" role="img" aria-label="Signal versus time for every well, with a fitted line for each"></svg>
+      <p class="muted small" style="margin-top:4px">Each dot is one reading. Each line is the straight-line fit to one well.</p>
+    </div>
+
+    <div class="exp" id="k-results-h" style="margin-top:16px">
+      <div class="plot-col">
+        <div class="figure">
+          <div class="legend">
+            <span><span class="swatch sw-pos"></span>Positive slopes</span>
+            <span><span class="swatch sw-neg"></span>Negative slopes</span>
+            <span><span class="key-box" style="background:var(--pos-band);outline:1px dashed var(--pos)"></span>mean ± 3 SD</span>
+            <span><span class="key-box" style="background:var(--good-fill)"></span>separation band</span>
+            <span><span class="key-box" style="background:var(--bad-fill)"></span>overlap</span>
+          </div>
+          <svg id="k-plot" role="img" aria-label="Distribution of fitted slopes for positive and negative control wells"></svg>
+          <p class="muted small" style="margin-top:4px">Each dot is the fitted slope of one well. The shaded shapes are normal distributions fitted to those slopes, drawn at equal width.</p>
+        </div>
+      </div>
+      <div class="ctrl-col" role="group" aria-label="Kinetic assay controls">
+        <div class="card">
+          <div class="ctrl-title"><span class="swatch sw-pos"></span>Positive control <span class="muted small">(e.g. full activity)</span></div>
+          <div class="field">
+            <label for="k-mp-r">Mean slope, μ<sub>p</sub> <span class="muted">signal / min</span></label>
+            <div class="row"><input id="k-mp-r" type="range" min="0" max="200" step="1"><input id="k-mp-n" type="number" min="0" max="200" step="1" aria-label="Positive control mean slope"></div>
+          </div>
+          <div class="field">
+            <label for="k-sp-r">SD of slopes, σ<sub>p</sub></label>
+            <div class="row"><input id="k-sp-r" type="range" min="0.5" max="50" step="0.5"><input id="k-sp-n" type="number" min="0.5" max="50" step="0.5" aria-label="Positive control standard deviation of slopes"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="ctrl-title"><span class="swatch sw-neg"></span>Negative control <span class="muted small">(e.g. no enzyme)</span></div>
+          <div class="field">
+            <label for="k-mn-r">Mean slope, μ<sub>n</sub> <span class="muted">signal / min</span></label>
+            <div class="row"><input id="k-mn-r" type="range" min="0" max="200" step="1"><input id="k-mn-n" type="number" min="0" max="200" step="1" aria-label="Negative control mean slope"></div>
+          </div>
+          <div class="field">
+            <label for="k-sn-r">SD of slopes, σ<sub>n</sub></label>
+            <div class="row"><input id="k-sn-r" type="range" min="0.5" max="50" step="0.5"><input id="k-sn-n" type="number" min="0.5" max="50" step="0.5" aria-label="Negative control standard deviation of slopes"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="ctrl-title">Replicates</div>
+          <div class="field">
+            <label for="k-n-r">Replicate wells per control, n</label>
+            <div class="row"><input id="k-n-r" type="range" min="2" max="96" step="1"><input id="k-n-n" type="number" min="2" max="96" step="1" aria-label="Replicate wells per control, kinetic assay"></div>
+          </div>
+          <div class="btns">
+            <button id="k-resample" class="primary" type="button">Resample wells</button>
+            <button id="k-reset" type="button">Reset</button>
+            <label class="check"><input id="k-show-true" type="checkbox"> Show true populations</label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="results">
+      <div class="metrics" aria-live="polite">
+        <div class="metric hero" id="k-hero">
+          <div class="lbl">Z′ from your fitted slopes</div>
+          <div class="val"><span id="k-z-sample">–</span><span id="k-z-badge" class="badge"></span></div>
+          <div class="sub" id="k-z-msg"></div>
+        </div>
+        <div class="metric">
+          <div class="lbl">True Z′ (from the sliders)</div>
+          <div class="val" id="k-z-true">–</div>
+          <div class="sub">infinite wells, including read noise</div>
+        </div>
+        <div class="metric">
+          <div class="lbl">Rate ratio</div>
+          <div class="val" id="k-sb">–</div>
+          <div class="sub">high slope ÷ low slope</div>
+        </div>
+        <div class="metric">
+          <div class="lbl">Separation band</div>
+          <div class="val" id="k-sep">–</div>
+          <div class="sub">|μ<sub>p</sub>−μ<sub>n</sub>| − 3(σ<sub>p</sub>+σ<sub>n</sub>)</div>
+        </div>
+        <div class="metric">
+          <div class="lbl">Dynamic range</div>
+          <div class="val" id="k-dr">–</div>
+          <div class="sub">|μ<sub>p</sub>−μ<sub>n</sub>|, signal / min</div>
+        </div>
+        <div class="metric">
+          <div class="lbl">CV, positive slopes</div>
+          <div class="val" id="k-cvp">–</div>
+          <div class="sub">σ<sub>p</sub> ÷ μ<sub>p</sub></div>
+        </div>
+        <div class="metric">
+          <div class="lbl">CV, negative slopes</div>
+          <div class="val" id="k-cvn">–</div>
+          <div class="sub">σ<sub>n</sub> ÷ μ<sub>n</sub></div>
+        </div>
+      </div>
+      <div class="figure" aria-label="Z′ scale, kinetic assay">
+        <svg id="k-gauge" role="img" aria-label="Z prime scale from minus one to one"></svg>
+      </div>
+    </div>
   </section>
 
   <footer>BISC 611 Assay Development · University of Delaware · Spring 2027. Simulated data; wells are drawn from normal distributions.</footer>
@@ -546,8 +659,8 @@
   }
 
   // ---------- gauge ----------
-  function drawGauge(zs, zt) {
-    var svg = $("gauge");
+  function drawGauge(zs, zt, svgId) {
+    var svg = $(svgId || "gauge");
     var W = width(svg), H = 70, L = 14, R = 14;
     var x = function (v) { return L + (Math.max(-1, Math.min(1, v)) + 1) / 2 * (W - L - R); };
     var y0 = 24, bh = 14, out = "";
@@ -756,10 +869,247 @@
   if (window.ResizeObserver) new ResizeObserver(onResize).observe(document.querySelector("main"));
   else window.addEventListener("resize", onResize);
 
+  // Shared helpers for the kinetic-assay script below.
+  window.ZPLib = {
+    randn: randn, stats: stats, zprime: zprime, zone: zone, minus: minus, fmtZ: fmtZ,
+    fmtNum: fmtNum, pct: pct, el: el, r1: r1, niceTicks: niceTicks, width: width, drawGauge: drawGauge
+  };
+
   // ---------- start ----------
   syncInputs();
   resample();
   update(true);
+})();
+</script>
+<script>
+(function () {
+  "use strict";
+  var Z = window.ZPLib;
+  if (!Z) return;
+  function $(id) { return document.getElementById(id); }
+  var el = Z.el, r1 = Z.r1;
+
+  // Reads every minute from 0 to 10 min; fixed instrument noise on every reading.
+  var TIMES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  var TBAR = 5, SXX = 110;       // mean time and sum of (t - tbar)^2
+  var READ_SD = 15;              // signal units, not adjustable
+  var DEFAULTS = { mp: 100, sp: 6, mn: 10, sn: 3, n: 16 };
+  var LIMITS = { mp: [0, 200], sp: [0.5, 50], mn: [0, 200], sn: [0.5, 50], n: [2, 96] };
+  var S = Object.assign({}, DEFAULTS);
+  var showTrue = false;
+  var wells = { pos: [], neg: [] };
+  var cur = null;
+
+  // Each well keeps its own random draws (slope deviation z, read errors e, jitter j),
+  // so moving a slider reshapes the same wells instead of drawing new ones.
+  function newWell() {
+    var e = [];
+    for (var i = 0; i < TIMES.length; i++) e.push(Z.randn());
+    return { z: Z.randn(), e: e, j: Math.random() * 2 - 1 };
+  }
+  function fillWells(arr, n) { while (arr.length < n) arr.push(newWell()); arr.length = n; }
+  function resample() { wells.pos = []; wells.neg = []; fillWells(wells.pos, S.n); fillWells(wells.neg, S.n); }
+
+  // Simulate one well and fit a straight line (least squares, slope and intercept).
+  function fitWell(w, m, s) {
+    var k = m + s * w.z, ys = [], ybar = 0, i;
+    for (i = 0; i < TIMES.length; i++) { ys.push(k * TIMES[i] + READ_SD * w.e[i]); ybar += ys[i]; }
+    ybar /= TIMES.length;
+    var num = 0;
+    for (i = 0; i < TIMES.length; i++) num += (TIMES[i] - TBAR) * (ys[i] - ybar);
+    var slope = num / SXX;
+    return { ys: ys, slope: slope, intercept: ybar - slope * TBAR };
+  }
+  // Spread of fitted slopes = true well-to-well spread plus fitting error from read noise.
+  function effSD(s) { return Math.sqrt(s * s + READ_SD * READ_SD / SXX); }
+
+  // ---------- controls ----------
+  var keys = ["mp", "sp", "mn", "sn", "n"];
+  function syncInputs() { keys.forEach(function (k) { $("k-" + k + "-r").value = S[k]; $("k-" + k + "-n").value = S[k]; }); }
+  keys.forEach(function (k) {
+    var r = $("k-" + k + "-r"), num = $("k-" + k + "-n");
+    r.addEventListener("input", function () { S[k] = +r.value; num.value = r.value; update(); });
+    num.addEventListener("input", function () {
+      var v = parseFloat(num.value);
+      if (!isFinite(v)) return;
+      v = Math.min(LIMITS[k][1], Math.max(LIMITS[k][0], v));
+      if (k === "n") v = Math.round(v);
+      S[k] = v; r.value = v; update();
+    });
+    num.addEventListener("change", function () { num.value = S[k]; });
+  });
+  $("k-resample").addEventListener("click", function () { resample(); update(); });
+  $("k-reset").addEventListener("click", function () { Object.assign(S, DEFAULTS); syncInputs(); resample(); update(); });
+  $("k-show-true").addEventListener("change", function (e) { showTrue = e.target.checked; drawDist(); });
+
+  // ---------- update ----------
+  function update() {
+    fillWells(wells.pos, S.n); fillWells(wells.neg, S.n);
+    var pf = wells.pos.map(function (w) { return fitWell(w, S.mp, S.sp); });
+    var nf = wells.neg.map(function (w) { return fitWell(w, S.mn, S.sn); });
+    var pos = pf.map(function (f) { return f.slope; }), neg = nf.map(function (f) { return f.slope; });
+    var ps = Z.stats(pos), ns = Z.stats(neg);
+    cur = { pf: pf, nf: nf, pos: pos, neg: neg, ps: ps, ns: ns };
+
+    var zs = Z.zprime(ps.m, ps.s, ns.m, ns.s);
+    var zt = Z.zprime(S.mp, effSD(S.sp), S.mn, effSD(S.sn));
+    var dr = Math.abs(ps.m - ns.m), hiM = Math.max(ps.m, ns.m), loM = Math.min(ps.m, ns.m);
+    $("k-z-sample").textContent = Z.fmtZ(zs);
+    $("k-z-true").textContent = Z.fmtZ(zt);
+    $("k-sb").textContent = loM > 0 ? Z.fmtNum(hiM / loM) : "–";
+    $("k-sep").textContent = Z.fmtNum(dr - 3 * (ps.s + ns.s));
+    $("k-dr").textContent = Z.fmtNum(dr);
+    $("k-cvp").textContent = ps.m > 0 ? Z.pct(100 * ps.s / ps.m) : "–";
+    $("k-cvn").textContent = ns.m > 0 ? Z.pct(100 * ns.s / ns.m) : "–";
+    var zn = Z.zone(zs), badge = $("k-z-badge");
+    $("k-hero").className = "metric hero " + zn;
+    badge.className = "badge b-" + zn;
+    badge.textContent = zn === "good" ? "Excellent" : (zn === "warn" ? "Marginal" : "Unusable");
+    $("k-z-msg").textContent = zn === "good"
+      ? "Wide separation band: a single well’s rate can be called with confidence."
+      : zn === "warn"
+        ? "The ±3 SD bands don’t touch, but the margin is thin."
+        : "The ±3 SD bands touch or overlap: single wells can’t be called reliably.";
+    Z.drawGauge(zs, zt, "k-gauge");
+    drawCurves();
+    drawDist();
+  }
+
+  // ---------- progress curves ----------
+  function drawCurves() {
+    if (!cur) return;
+    var svg = $("k-curves");
+    var W = Z.width(svg), H = W < 500 ? 260 : 320;
+    var L = 52, R = 10, T = 12, B = 40;
+    var tMax = TIMES[TIMES.length - 1];
+    var all = [];
+    cur.pf.concat(cur.nf).forEach(function (f) { all = all.concat(f.ys); });
+    var lo = Math.min(0, Math.min.apply(null, all)), hi = Math.max.apply(null, all);
+    if (!(hi > lo)) hi = lo + 1;
+    var pad = (hi - lo) * 0.04; lo -= lo < 0 ? pad : 0; hi += pad;
+    var x = function (t) { return L + t / tMax * (W - L - R); };
+    var y = function (v) { return T + (hi - v) / (hi - lo) * (H - T - B); };
+    var out = "";
+
+    Z.niceTicks(lo, hi, 6).forEach(function (t) {
+      var yt = r1(y(t));
+      if (yt < T - 0.5 || yt > H - B + 0.5) return;
+      out += el("line", { x1: L, x2: W - R, y1: yt, y2: yt, "class": "ax", opacity: t === 0 ? 1 : 0.45 });
+      out += el("text", { x: L - 7, y: r1(yt + 4), "text-anchor": "end", "class": "t-axis" }, Z.minus(String(t)));
+    });
+    TIMES.forEach(function (t) {
+      if (W < 500 && t % 2) return;
+      out += el("line", { x1: r1(x(t)), x2: r1(x(t)), y1: H - B, y2: H - B + 4, "class": "ax" });
+      out += el("text", { x: r1(x(t)), y: H - B + 17, "text-anchor": "middle", "class": "t-axis" }, String(t));
+    });
+    out += el("line", { x1: L, x2: L, y1: T, y2: H - B, "class": "ax" });
+    out += el("text", { x: r1(L + (W - L - R) / 2), y: H - 3, "text-anchor": "middle", "class": "t-axis" }, "time (min)");
+    out += el("text", { x: 0, y: 0, transform: "translate(13," + r1((T + H - B) / 2) + ") rotate(-90)", "text-anchor": "middle", "class": "t-axis" }, "signal (arbitrary units)");
+
+    var rad = S.n <= 16 ? 2.6 : (S.n <= 48 ? 2 : 1.5);
+    var lineOp = S.n <= 16 ? 0.55 : (S.n <= 48 ? 0.35 : 0.22);
+    [["neg", cur.nf], ["pos", cur.pf]].forEach(function (g) {
+      var c = g[0];
+      g[1].forEach(function (f) {
+        out += el("line", { x1: r1(x(0)), x2: r1(x(tMax)), y1: r1(y(f.intercept)), y2: r1(y(f.intercept + f.slope * tMax)), "class": "s-" + c, "stroke-width": 1.2, opacity: lineOp });
+      });
+      g[1].forEach(function (f) {
+        f.ys.forEach(function (v, i) {
+          out += el("circle", { cx: r1(x(TIMES[i])), cy: r1(y(v)), r: rad, "class": "c-" + c, "fill-opacity": 0.7 });
+        });
+      });
+    });
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.innerHTML = out;
+  }
+
+  // ---------- distribution of fitted slopes (vertical) ----------
+  function drawDist() {
+    if (!cur) return;
+    var svg = $("k-plot");
+    var W = Z.width(svg), H = 500;
+    var L = 48, R = 8, T = 24, B = 44;
+    var pos = cur.pos, neg = cur.neg, ps = cur.ps, ns = cur.ns;
+    var esp = effSD(S.sp), esn = effSD(S.sn);
+    var lo = Math.min(ns.m - 4 * ns.s, ps.m - 4 * ps.s, S.mn - 4 * esn, S.mp - 4 * esp, Math.min.apply(null, pos), Math.min.apply(null, neg));
+    var hi = Math.max(ns.m + 4 * ns.s, ps.m + 4 * ps.s, S.mn + 4 * esn, S.mp + 4 * esp, Math.max.apply(null, pos), Math.max.apply(null, neg));
+    var pad = (hi - lo) * 0.02; lo -= pad; hi += pad;
+    var y = function (v) { return T + (hi - v) / (hi - lo) * (H - T - B); };
+    var cw = (W - L - R) / 2, half = cw * 0.42;
+    var cols = [
+      { st: ns, vals: neg, w: wells.neg, c: "neg", cx: L + cw * 0.5, name: "Negative", tm: S.mn, ts: esn },
+      { st: ps, vals: pos, w: wells.pos, c: "pos", cx: L + cw * 1.5, name: "Positive", tm: S.mp, ts: esp }
+    ];
+    var out = "";
+    cols.forEach(function (col) {
+      var a = y(col.st.m + 3 * col.st.s), b = y(col.st.m - 3 * col.st.s);
+      out += el("rect", { x: r1(col.cx - half), y: r1(a), width: r1(2 * half), height: r1(Math.max(0, b - a)), "class": "band-" + col.c });
+      [a, b].forEach(function (yy) {
+        out += el("line", { x1: r1(col.cx - half), x2: r1(col.cx + half), y1: r1(yy), y2: r1(yy), "class": "s-" + col.c, "stroke-width": 1, "stroke-dasharray": "4 3", opacity: 0.85 });
+      });
+    });
+    var hiS = ps.m >= ns.m ? ps : ns, loS = ps.m >= ns.m ? ns : ps;
+    var loEdge = loS.m + 3 * loS.s, hiEdge = hiS.m - 3 * hiS.s, sepOK = hiEdge > loEdge;
+    var yTop = y(Math.max(loEdge, hiEdge)), yBot = y(Math.min(loEdge, hiEdge));
+    out += el("rect", { x: L, y: r1(yTop), width: r1(W - L - R), height: r1(Math.max(0, yBot - yTop)), "class": sepOK ? "f-good" : "f-bad" });
+    var labY = (yBot - yTop) >= 18 ? (yTop + yBot) / 2 + 4 : yTop - 5;
+    out += el("text", { x: r1(L + (W - L - R) / 2), y: r1(labY), "text-anchor": "middle", "class": "t-strong halo " + (sepOK ? "c-good" : "c-bad") }, sepOK ? "separation band" : "overlap");
+    function violin(m, s, cx, cls, fill, dash) {
+      var N = 140, right = "", left = [], i, v, w;
+      for (i = 0; i <= N; i++) {
+        v = hi - (hi - lo) * i / N;
+        w = Math.exp(-0.5 * Math.pow((v - m) / s, 2)) * half;
+        right += (i ? " L" : "M") + r1(cx + w) + "," + r1(y(v));
+        left.push(r1(cx - w) + "," + r1(y(v)));
+      }
+      out += el("path", { d: right + " L" + left.reverse().join(" L") + " Z", "class": (fill || "") + " " + cls, fill: fill ? undefined : "none", "stroke-width": 1.5, "stroke-dasharray": dash ? "5 4" : undefined });
+    }
+    cols.forEach(function (col) { violin(col.st.m, col.st.s, col.cx, "s-" + col.c, "f-" + col.c, false); });
+    if (showTrue) cols.forEach(function (col) { violin(col.tm, col.ts, col.cx, "s-" + col.c, null, true); });
+    cols.forEach(function (col) {
+      out += el("line", { x1: r1(col.cx - half - 4), x2: r1(col.cx + half + 4), y1: r1(y(col.st.m)), y2: r1(y(col.st.m)), "class": "s-" + col.c, "stroke-width": 2.5 });
+    });
+    var rad = S.n <= 24 ? 4 : (S.n <= 48 ? 3.2 : 2.6);
+    cols.forEach(function (col) {
+      col.w.forEach(function (w, i) {
+        out += el("circle", { cx: r1(col.cx + w.j * half * 0.45), cy: r1(y(col.vals[i])), r: rad, "class": "c-" + col.c, "fill-opacity": 0.85 });
+      });
+    });
+    out += el("line", { x1: L, x2: L, y1: T, y2: H - B, "class": "ax" });
+    out += el("line", { x1: L, x2: W - R, y1: H - B, y2: H - B, "class": "ax" });
+    Z.niceTicks(lo, hi, 8).forEach(function (t) {
+      var yt = r1(y(t));
+      if (yt < T - 0.5 || yt > H - B + 0.5) return;
+      out += el("line", { x1: L - 4, x2: L, y1: yt, y2: yt, "class": "ax" });
+      out += el("text", { x: L - 7, y: r1(yt + 4), "text-anchor": "end", "class": "t-axis" }, Z.minus(String(t)));
+    });
+    out += el("text", { x: 0, y: 0, transform: "translate(12," + r1((T + H - B) / 2) + ") rotate(-90)", "text-anchor": "middle", "class": "t-axis" }, "fitted slope (signal / min)");
+    cols.forEach(function (col) {
+      out += el("text", { x: r1(col.cx), y: H - B + 18, "text-anchor": "middle", "class": "t-lbl t-strong c-" + col.c }, col.name);
+      out += el("text", { x: r1(col.cx), y: H - B + 34, "text-anchor": "middle", "class": "t-axis" }, "n = " + S.n);
+    });
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.innerHTML = out;
+  }
+
+  // ---------- resize ----------
+  var rz = false;
+  function onResize() {
+    if (rz) return;
+    rz = true;
+    requestAnimationFrame(function () {
+      rz = false;
+      if (!cur) return;
+      Z.drawGauge(Z.zprime(cur.ps.m, cur.ps.s, cur.ns.m, cur.ns.s), Z.zprime(S.mp, effSD(S.sp), S.mn, effSD(S.sn)), "k-gauge");
+      drawCurves(); drawDist();
+    });
+  }
+  if (window.ResizeObserver) new ResizeObserver(onResize).observe(document.querySelector("main"));
+  else window.addEventListener("resize", onResize);
+
+  syncInputs();
+  resample();
+  update();
 })();
 </script>
 </body>
