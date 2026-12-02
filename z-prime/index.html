@@ -85,12 +85,14 @@
   h3.sec-h { font-size: 18px; margin: 22px 0 8px; }
   h4 { font-size: 16px; margin: 0 0 8px; }
   .module { margin-top: 32px; padding-top: 4px; border-top: 2px solid var(--ud); }
+  .card.intro { margin: 16px 0 18px; }
   .exp { display: grid; grid-template-columns: minmax(260px, 360px) minmax(0, 1fr); gap: 18px; align-items: start; }
   @media (max-width: 640px) { .exp { grid-template-columns: 1fr; } }
   .plot-col .figure { margin-top: 0; }
   .plot-col .legend { margin-top: 0; }
-  .stats-col .figure { margin-top: 12px; }
-  .grid2.controls { margin-top: 18px; }
+  .ctrl-col { display: grid; gap: 12px; }
+  .results { margin-top: 18px; }
+  .results .figure { margin-top: 12px; }
   .halo { paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
   .card.intro { border-left: 4px solid var(--ud); }
   .card.intro p:last-child { margin-bottom: 0; }
@@ -143,12 +145,13 @@
   button:hover { filter: brightness(0.97); }
   .check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
 
-  .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 720px) { .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .metric { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; min-width: 0; }
   .metric .lbl { font-size: 13px; color: var(--muted); }
   .metric .val { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.2; }
   .metric .sub { font-size: 13px; color: var(--muted); }
-  .metric.hero { grid-column: 1 / -1; border-width: 2px; }
+  .metric.hero { grid-column: span 2; border-width: 2px; }
   .metric.hero .val { font-size: 34px; }
   .badge { display: inline-block; font-size: 13px; font-weight: 600; padding: 2px 8px; border-radius: 999px; vertical-align: middle; margin-left: 6px; }
   .b-good { color: var(--good); background: var(--good-fill); }
@@ -230,8 +233,14 @@
     <h2 id="endpoint-h">Endpoint assay</h2>
     <p class="muted">Each well is read once, at a fixed time. Set how the two controls behave and see what Z′ you would measure.</p>
 
-    <h3 id="results-h" class="sec-h">This experiment</h3>
-    <div class="exp">
+    <div class="card intro">
+      <h4>How to use this page</h4>
+      <p class="small">The sliders set the <em>true</em> behaviour of each control: its mean signal and how much individual wells scatter around it (the SD).</p>
+      <p class="small">Each “experiment” draws n wells at random from those populations, and Z′ is calculated from the wells you actually measured, just as you would at the bench.</p>
+      <p class="small">Move a slider and watch the plot. Press <strong>Resample wells</strong> to repeat the same experiment with fresh wells.</p>
+    </div>
+
+    <div class="exp" id="results-h">
       <div class="plot-col">
         <div class="figure">
           <div class="legend">
@@ -245,91 +254,84 @@
           <p class="muted small" style="margin-top:4px">Each dot is one well. The shaded shapes are normal distributions fitted to the wells you measured, drawn at equal width.</p>
         </div>
       </div>
-      <div class="stats-col">
-        <div class="metrics" aria-live="polite">
-          <div class="metric hero" id="hero">
-            <div class="lbl">Z′ from your wells</div>
-            <div class="val"><span id="z-sample">–</span><span id="z-badge" class="badge"></span></div>
-            <div class="sub" id="z-msg"></div>
+      <div class="ctrl-col" role="group" aria-label="Controls">
+        <div class="card">
+          <div class="ctrl-title"><span class="swatch sw-pos"></span>Positive control <span class="muted small">(e.g. full signal)</span></div>
+          <div class="field">
+            <label for="mp-r">Mean, μ<sub>p</sub> <span class="muted">signal units</span></label>
+            <div class="row"><input id="mp-r" type="range" min="0" max="2000" step="10"><input id="mp-n" type="number" min="0" max="2000" step="10" aria-label="Positive control mean"></div>
           </div>
-          <div class="metric">
-            <div class="lbl">True Z′ (from the sliders)</div>
-            <div class="val" id="z-true">–</div>
-            <div class="sub">what infinite wells would give</div>
-          </div>
-          <div class="metric">
-            <div class="lbl">Signal-to-background</div>
-            <div class="val" id="sb">–</div>
-            <div class="sub">high mean ÷ low mean</div>
-          </div>
-          <div class="metric">
-            <div class="lbl">Separation band</div>
-            <div class="val" id="sep">–</div>
-            <div class="sub">|μ<sub>p</sub>−μ<sub>n</sub>| − 3(σ<sub>p</sub>+σ<sub>n</sub>)</div>
-          </div>
-          <div class="metric">
-            <div class="lbl">Dynamic range</div>
-            <div class="val" id="dr">–</div>
-            <div class="sub">|μ<sub>p</sub>−μ<sub>n</sub>|</div>
-          </div>
-          <div class="metric">
-            <div class="lbl">CV, positive</div>
-            <div class="val" id="cvp">–</div>
-            <div class="sub">σ<sub>p</sub> ÷ μ<sub>p</sub></div>
-          </div>
-          <div class="metric">
-            <div class="lbl">CV, negative</div>
-            <div class="val" id="cvn">–</div>
-            <div class="sub">σ<sub>n</sub> ÷ μ<sub>n</sub></div>
+          <div class="field">
+            <label for="sp-r">Standard deviation, σ<sub>p</sub></label>
+            <div class="row"><input id="sp-r" type="range" min="1" max="400" step="1"><input id="sp-n" type="number" min="1" max="400" step="1" aria-label="Positive control standard deviation"></div>
           </div>
         </div>
-        <div class="figure" aria-label="Z′ scale">
-          <svg id="gauge" role="img" aria-label="Z prime scale from minus one to one"></svg>
+        <div class="card">
+          <div class="ctrl-title"><span class="swatch sw-neg"></span>Negative control <span class="muted small">(e.g. background)</span></div>
+          <div class="field">
+            <label for="mn-r">Mean, μ<sub>n</sub> <span class="muted">signal units</span></label>
+            <div class="row"><input id="mn-r" type="range" min="0" max="2000" step="10"><input id="mn-n" type="number" min="0" max="2000" step="10" aria-label="Negative control mean"></div>
+          </div>
+          <div class="field">
+            <label for="sn-r">Standard deviation, σ<sub>n</sub></label>
+            <div class="row"><input id="sn-r" type="range" min="1" max="400" step="1"><input id="sn-n" type="number" min="1" max="400" step="1" aria-label="Negative control standard deviation"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="ctrl-title">Replicates</div>
+          <div class="field">
+            <label for="n-r">Replicate wells per control, n</label>
+            <div class="row"><input id="n-r" type="range" min="2" max="96" step="1"><input id="n-n" type="number" min="2" max="96" step="1" aria-label="Replicate wells per control"></div>
+          </div>
+          <div class="btns">
+            <button id="resample" class="primary" type="button">Resample wells</button>
+            <button id="reset" type="button">Reset</button>
+            <label class="check"><input id="show-true" type="checkbox"> Show true populations</label>
+          </div>
         </div>
       </div>
     </div>
 
-    <h3 id="controls-h" class="sr-only">Controls</h3>
-    <div class="grid2 controls">
-      <div class="card intro">
-        <h4>How to use this page</h4>
-        <p class="small">The sliders set the <em>true</em> behaviour of each control: its mean signal and how much individual wells scatter around it (the SD).</p>
-        <p class="small">Each “experiment” draws n wells at random from those populations, and Z′ is calculated from the wells you actually measured, just as you would at the bench.</p>
-        <p class="small">Move a slider and watch the plot above. Press <strong>Resample wells</strong> to repeat the same experiment with fresh wells.</p>
+    <div class="results">
+      <div class="metrics" aria-live="polite">
+        <div class="metric hero" id="hero">
+          <div class="lbl">Z′ from your wells</div>
+          <div class="val"><span id="z-sample">–</span><span id="z-badge" class="badge"></span></div>
+          <div class="sub" id="z-msg"></div>
+        </div>
+        <div class="metric">
+          <div class="lbl">True Z′ (from the sliders)</div>
+          <div class="val" id="z-true">–</div>
+          <div class="sub">what infinite wells would give</div>
+        </div>
+        <div class="metric">
+          <div class="lbl">Signal-to-background</div>
+          <div class="val" id="sb">–</div>
+          <div class="sub">high mean ÷ low mean</div>
+        </div>
+        <div class="metric">
+          <div class="lbl">Separation band</div>
+          <div class="val" id="sep">–</div>
+          <div class="sub">|μ<sub>p</sub>−μ<sub>n</sub>| − 3(σ<sub>p</sub>+σ<sub>n</sub>)</div>
+        </div>
+        <div class="metric">
+          <div class="lbl">Dynamic range</div>
+          <div class="val" id="dr">–</div>
+          <div class="sub">|μ<sub>p</sub>−μ<sub>n</sub>|</div>
+        </div>
+        <div class="metric">
+          <div class="lbl">CV, positive</div>
+          <div class="val" id="cvp">–</div>
+          <div class="sub">σ<sub>p</sub> ÷ μ<sub>p</sub></div>
+        </div>
+        <div class="metric">
+          <div class="lbl">CV, negative</div>
+          <div class="val" id="cvn">–</div>
+          <div class="sub">σ<sub>n</sub> ÷ μ<sub>n</sub></div>
+        </div>
       </div>
-      <div class="card">
-        <div class="ctrl-title"><span class="swatch sw-pos"></span>Positive control <span class="muted small">(e.g. full signal)</span></div>
-        <div class="field">
-          <label for="mp-r">Mean, μ<sub>p</sub> <span class="muted">signal units</span></label>
-          <div class="row"><input id="mp-r" type="range" min="0" max="2000" step="10"><input id="mp-n" type="number" min="0" max="2000" step="10" aria-label="Positive control mean"></div>
-        </div>
-        <div class="field">
-          <label for="sp-r">Standard deviation, σ<sub>p</sub></label>
-          <div class="row"><input id="sp-r" type="range" min="1" max="400" step="1"><input id="sp-n" type="number" min="1" max="400" step="1" aria-label="Positive control standard deviation"></div>
-        </div>
-      </div>
-      <div class="card">
-        <div class="ctrl-title"><span class="swatch sw-neg"></span>Negative control <span class="muted small">(e.g. background)</span></div>
-        <div class="field">
-          <label for="mn-r">Mean, μ<sub>n</sub> <span class="muted">signal units</span></label>
-          <div class="row"><input id="mn-r" type="range" min="0" max="2000" step="10"><input id="mn-n" type="number" min="0" max="2000" step="10" aria-label="Negative control mean"></div>
-        </div>
-        <div class="field">
-          <label for="sn-r">Standard deviation, σ<sub>n</sub></label>
-          <div class="row"><input id="sn-r" type="range" min="1" max="400" step="1"><input id="sn-n" type="number" min="1" max="400" step="1" aria-label="Negative control standard deviation"></div>
-        </div>
-      </div>
-      <div class="card">
-        <div class="ctrl-title">Replicates</div>
-        <div class="field">
-          <label for="n-r">Replicate wells per control, n</label>
-          <div class="row"><input id="n-r" type="range" min="2" max="96" step="1"><input id="n-n" type="number" min="2" max="96" step="1" aria-label="Replicate wells per control"></div>
-        </div>
-        <div class="btns">
-          <button id="resample" class="primary" type="button">Resample wells</button>
-          <button id="reset" type="button">Reset</button>
-          <label class="check"><input id="show-true" type="checkbox"> Show true populations</label>
-        </div>
+      <div class="figure" aria-label="Z′ scale">
+        <svg id="gauge" role="img" aria-label="Z prime scale from minus one to one"></svg>
       </div>
     </div>
 
