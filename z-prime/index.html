@@ -82,7 +82,16 @@
   .lede { margin: 0; max-width: 62ch; opacity: .95; }
   h2 { font-size: 20px; margin: 28px 0 10px; color: var(--ud); }
   main > section:first-child h2 { margin-top: 0; }
-  #controls-h + .grid2 { margin-top: 16px; }
+  h3.sec-h { font-size: 18px; margin: 22px 0 8px; }
+  h4 { font-size: 16px; margin: 0 0 8px; }
+  .module { margin-top: 32px; padding-top: 4px; border-top: 2px solid var(--ud); }
+  .exp { display: grid; grid-template-columns: minmax(260px, 360px) minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 640px) { .exp { grid-template-columns: 1fr; } }
+  .plot-col .figure { margin-top: 0; }
+  .plot-col .legend { margin-top: 0; }
+  .stats-col .figure { margin-top: 12px; }
+  .grid2.controls { margin-top: 18px; }
+  .halo { paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
   .card.intro { border-left: 4px solid var(--ud); }
   .card.intro p:last-child { margin-bottom: 0; }
   h3 { font-size: 16px; margin: 0 0 8px; }
@@ -134,15 +143,13 @@
   button:hover { filter: brightness(0.97); }
   .check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
 
-  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
-  @media (max-width: 720px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+  .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .metric { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; min-width: 0; }
   .metric .lbl { font-size: 13px; color: var(--muted); }
   .metric .val { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.2; }
   .metric .sub { font-size: 13px; color: var(--muted); }
-  .metric.hero { grid-column: span 2; border-width: 2px; }
+  .metric.hero { grid-column: 1 / -1; border-width: 2px; }
   .metric.hero .val { font-size: 34px; }
-  @media (max-width: 720px) { .metric.hero { grid-column: span 2; } }
   .badge { display: inline-block; font-size: 13px; font-weight: 600; padding: 2px 8px; border-radius: 999px; vertical-align: middle; margin-left: 6px; }
   .b-good { color: var(--good); background: var(--good-fill); }
   .b-warn { color: var(--warn); background: var(--warn-fill); }
@@ -198,68 +205,94 @@
 
 <main class="wrap">
 
-  <section aria-labelledby="results-h">
-    <h2 id="results-h">This experiment</h2>
-    <div class="metrics" aria-live="polite">
-      <div class="metric hero" id="hero">
-        <div class="lbl">Z′ from your wells</div>
-        <div class="val"><span id="z-sample">–</span><span id="z-badge" class="badge"></span></div>
-        <div class="sub" id="z-msg"></div>
-      </div>
-      <div class="metric">
-        <div class="lbl">True Z′ (from the sliders)</div>
-        <div class="val" id="z-true">–</div>
-        <div class="sub">what infinite wells would give</div>
-      </div>
-      <div class="metric">
-        <div class="lbl">Signal-to-background</div>
-        <div class="val" id="sb">–</div>
-        <div class="sub">high mean ÷ low mean</div>
-      </div>
-      <div class="metric">
-        <div class="lbl">Separation band</div>
-        <div class="val" id="sep">–</div>
-        <div class="sub">|μ<sub>p</sub>−μ<sub>n</sub>| − 3(σ<sub>p</sub>+σ<sub>n</sub>)</div>
-      </div>
-      <div class="metric">
-        <div class="lbl">Dynamic range</div>
-        <div class="val" id="dr">–</div>
-        <div class="sub">|μ<sub>p</sub>−μ<sub>n</sub>|</div>
-      </div>
-      <div class="metric">
-        <div class="lbl">CV, positive</div>
-        <div class="val" id="cvp">–</div>
-        <div class="sub">σ<sub>p</sub> ÷ μ<sub>p</sub></div>
-      </div>
-      <div class="metric">
-        <div class="lbl">CV, negative</div>
-        <div class="val" id="cvn">–</div>
-        <div class="sub">σ<sub>n</sub> ÷ μ<sub>n</sub></div>
-      </div>
-    </div>
-
-    <div class="figure" aria-label="Z′ scale">
-      <svg id="gauge" role="img" aria-label="Z prime scale from minus one to one"></svg>
-    </div>
-
-    <div class="figure">
-      <div class="legend">
-        <span><span class="swatch sw-pos"></span>Positive wells</span>
-        <span><span class="swatch sw-neg"></span>Negative wells</span>
-        <span><span class="key-box" style="background:var(--pos-band);outline:1px dashed var(--pos)"></span>mean ± 3 SD</span>
-        <span><span class="key-box" style="background:var(--good-fill)"></span>separation band</span>
-        <span><span class="key-box" style="background:var(--bad-fill)"></span>overlap</span>
-      </div>
-      <svg id="plot" role="img" aria-label="Distribution of positive and negative control wells"></svg>
-      <p class="muted small" style="margin-top:4px">Curves are normal distributions fitted to the wells you measured, drawn at equal height. Each dot is one well.</p>
-    </div>
+  <section aria-labelledby="what-h">
+    <h2 id="what-h">What Z′ measures</h2>
+    <p>Before you screen, you need to know whether a single well can tell a “hit” from a “non-hit.” Z′ answers that using only your controls: it compares the gap between the positive and negative means with the scatter of both.</p>
+    <div class="formula">Z′ = 1 − 3(σ<sub>p</sub> + σ<sub>n</sub>) / |μ<sub>p</sub> − μ<sub>n</sub>|</div>
+    <p>If the data are roughly normal, about 99.7% of wells fall within 3 SD of their mean. Z′ is the fraction of the dynamic range |μ<sub>p</sub> − μ<sub>n</sub>| that is still clear after you take away those two ±3 SD bands. That clear stretch is the separation band in the plot.</p>
+    <ul>
+      <li><strong>Z′ = 1:</strong> no scatter at all. The ideal, never reached in practice.</li>
+      <li><strong>0.5 ≤ Z′ &lt; 1, excellent:</strong> a wide separation band. Generally considered ready for screening.</li>
+      <li><strong>0 &lt; Z′ &lt; 0.5, marginal:</strong> the bands don’t touch, but the margin is thin. Hits near the threshold will be unreliable.</li>
+      <li><strong>Z′ ≤ 0, unusable for single-well screening:</strong> the ±3 SD bands touch or overlap.</li>
+    </ul>
+    <h3>Things to keep in mind</h3>
+    <ul>
+      <li><strong>Z′ is an estimate.</strong> Sample SDs from a handful of wells are noisy, so Z′ is too. Validate with many control wells, on more than one plate and day.</li>
+      <li><strong>Signal-to-background ignores scatter.</strong> A huge S/B with sloppy controls can still give a poor Z′.</li>
+      <li><strong>Outliers hurt.</strong> One bad well inflates the SD. Robust versions replace mean and SD with median and MAD.</li>
+      <li><strong>Z′ versus Z.</strong> Z′ uses the two controls. The Z-factor (no prime) uses the test-sample wells in place of one control, so it tells you how a real screening plate behaves.</li>
+    </ul>
+    <p class="small muted">Reference: Zhang JH, Chung TDY, Oldenburg KR (1999). A simple statistical parameter for use in evaluation and validation of high throughput screening assays. <em>J Biomol Screen</em> 4(2):67–73.</p>
   </section>
 
-  <section aria-labelledby="controls-h">
-    <h2 id="controls-h" class="sr-only">Controls</h2>
-    <div class="grid2">
+  <section aria-labelledby="endpoint-h" class="module">
+    <h2 id="endpoint-h">Endpoint assay</h2>
+    <p class="muted">Each well is read once, at a fixed time. Set how the two controls behave and see what Z′ you would measure.</p>
+
+    <h3 id="results-h" class="sec-h">This experiment</h3>
+    <div class="exp">
+      <div class="plot-col">
+        <div class="figure">
+          <div class="legend">
+            <span><span class="swatch sw-pos"></span>Positive wells</span>
+            <span><span class="swatch sw-neg"></span>Negative wells</span>
+            <span><span class="key-box" style="background:var(--pos-band);outline:1px dashed var(--pos)"></span>mean ± 3 SD</span>
+            <span><span class="key-box" style="background:var(--good-fill)"></span>separation band</span>
+            <span><span class="key-box" style="background:var(--bad-fill)"></span>overlap</span>
+          </div>
+          <svg id="plot" role="img" aria-label="Distribution of positive and negative control wells"></svg>
+          <p class="muted small" style="margin-top:4px">Each dot is one well. The shaded shapes are normal distributions fitted to the wells you measured, drawn at equal width.</p>
+        </div>
+      </div>
+      <div class="stats-col">
+        <div class="metrics" aria-live="polite">
+          <div class="metric hero" id="hero">
+            <div class="lbl">Z′ from your wells</div>
+            <div class="val"><span id="z-sample">–</span><span id="z-badge" class="badge"></span></div>
+            <div class="sub" id="z-msg"></div>
+          </div>
+          <div class="metric">
+            <div class="lbl">True Z′ (from the sliders)</div>
+            <div class="val" id="z-true">–</div>
+            <div class="sub">what infinite wells would give</div>
+          </div>
+          <div class="metric">
+            <div class="lbl">Signal-to-background</div>
+            <div class="val" id="sb">–</div>
+            <div class="sub">high mean ÷ low mean</div>
+          </div>
+          <div class="metric">
+            <div class="lbl">Separation band</div>
+            <div class="val" id="sep">–</div>
+            <div class="sub">|μ<sub>p</sub>−μ<sub>n</sub>| − 3(σ<sub>p</sub>+σ<sub>n</sub>)</div>
+          </div>
+          <div class="metric">
+            <div class="lbl">Dynamic range</div>
+            <div class="val" id="dr">–</div>
+            <div class="sub">|μ<sub>p</sub>−μ<sub>n</sub>|</div>
+          </div>
+          <div class="metric">
+            <div class="lbl">CV, positive</div>
+            <div class="val" id="cvp">–</div>
+            <div class="sub">σ<sub>p</sub> ÷ μ<sub>p</sub></div>
+          </div>
+          <div class="metric">
+            <div class="lbl">CV, negative</div>
+            <div class="val" id="cvn">–</div>
+            <div class="sub">σ<sub>n</sub> ÷ μ<sub>n</sub></div>
+          </div>
+        </div>
+        <div class="figure" aria-label="Z′ scale">
+          <svg id="gauge" role="img" aria-label="Z prime scale from minus one to one"></svg>
+        </div>
+      </div>
+    </div>
+
+    <h3 id="controls-h" class="sr-only">Controls</h3>
+    <div class="grid2 controls">
       <div class="card intro">
-        <h3>How to use this page</h3>
+        <h4>How to use this page</h4>
         <p class="small">The sliders set the <em>true</em> behaviour of each control: its mean signal and how much individual wells scatter around it (the SD).</p>
         <p class="small">Each “experiment” draws n wells at random from those populations, and Z′ is calculated from the wells you actually measured, just as you would at the bench.</p>
         <p class="small">Move a slider and watch the plot above. Press <strong>Resample wells</strong> to repeat the same experiment with fresh wells.</p>
@@ -299,46 +332,21 @@
         </div>
       </div>
     </div>
-  </section>
 
-  <section aria-labelledby="repeat-h">
-    <h2 id="repeat-h">If you repeated this experiment 2,000 times</h2>
+    <h3 id="repeat-h" class="sec-h">If you repeated this experiment 2,000 times</h3>
     <p class="small muted">Same true controls, same n, fresh wells each time. This is how much your Z′ estimate can wander by chance alone.</p>
     <svg id="hist" role="img" aria-label="Histogram of Z prime from repeated experiments"></svg>
     <p id="hist-msg" class="small" style="margin-top:8px"></p>
-  </section>
 
-  <section aria-labelledby="what-h">
-    <h2 id="what-h">What Z′ measures</h2>
-    <p>Before you screen, you need to know whether a single well can tell a “hit” from a “non-hit.” Z′ answers that using only your controls: it compares the gap between the positive and negative means with the scatter of both.</p>
-    <div class="formula">Z′ = 1 − 3(σ<sub>p</sub> + σ<sub>n</sub>) / |μ<sub>p</sub> − μ<sub>n</sub>|</div>
-    <p>If the data are roughly normal, about 99.7% of wells fall within 3 SD of their mean. Z′ is the fraction of the dynamic range |μ<sub>p</sub> − μ<sub>n</sub>| that is still clear after you take away those two ±3 SD bands. That clear stretch is the separation band in the plot.</p>
-    <ul>
-      <li><strong>Z′ = 1:</strong> no scatter at all. The ideal, never reached in practice.</li>
-      <li><strong>0.5 ≤ Z′ &lt; 1, excellent:</strong> a wide separation band. Generally considered ready for screening.</li>
-      <li><strong>0 &lt; Z′ &lt; 0.5, marginal:</strong> the bands don’t touch, but the margin is thin. Hits near the threshold will be unreliable.</li>
-      <li><strong>Z′ ≤ 0, unusable for single-well screening:</strong> the ±3 SD bands touch or overlap.</li>
-    </ul>
-    <h3>Things to keep in mind</h3>
-    <ul>
-      <li><strong>Z′ is an estimate.</strong> Sample SDs from a handful of wells are noisy, so Z′ is too. Validate with many control wells, on more than one plate and day.</li>
-      <li><strong>Signal-to-background ignores scatter.</strong> A huge S/B with sloppy controls can still give a poor Z′.</li>
-      <li><strong>Outliers hurt.</strong> One bad well inflates the SD. Robust versions replace mean and SD with median and MAD.</li>
-      <li><strong>Z′ versus Z.</strong> Z′ uses the two controls. The Z-factor (no prime) uses the test-sample wells in place of one control, so it tells you how a real screening plate behaves.</li>
-    </ul>
-    <p class="small muted">Reference: Zhang JH, Chung TDY, Oldenburg KR (1999). A simple statistical parameter for use in evaluation and validation of high throughput screening assays. <em>J Biomol Screen</em> 4(2):67–73.</p>
-  </section>
-
-  <section aria-labelledby="try-h">
-    <h2 id="try-h">Try this</h2>
+    <h3 id="try-h" class="sec-h">Try this</h3>
     <div class="try">
       <div class="card">
-        <h3>1. Small n is noisy</h3>
+        <h4>1. Small n is noisy</h4>
         <p>This assay’s true Z′ is 0.55, just above the line. Load it (3 wells per control), press <strong>Resample wells</strong> ten times and write down each Z′. How far do they spread? In the histogram, what fraction of 3-well validations would have called it excellent, and what fraction marginal? Is the median above or below the true value, and why might that be? Now raise n to 32 and compare.</p>
         <div class="btns"><button type="button" data-scenario="small-n">Load scenario</button></div>
       </div>
       <div class="card">
-        <h3>2. Signal-to-background can mislead</h3>
+        <h4>2. Signal-to-background can mislead</h4>
         <p>Assay A has S/B = 9. Assay B has S/B = 1.5. Load each one. Which would you rather screen with, and why?</p>
         <div class="btns">
           <button type="button" data-scenario="assay-a">Load assay A</button>
@@ -346,7 +354,7 @@
         </div>
       </div>
       <div class="card">
-        <h3>3. Which lever matters more?</h3>
+        <h4>3. Which lever matters more?</h4>
         <p>Start from the defaults (Reset). Predict first: will halving both SDs or doubling the gap between the means improve Z′ more? Try each. Then explain the result using the formula.</p>
         <div class="btns">
           <button type="button" data-scenario="defaults">Reset to defaults</button>
@@ -355,10 +363,15 @@
         </div>
       </div>
       <div class="card">
-        <h3>4. Find the edge</h3>
+        <h4>4. Find the edge</h4>
         <p>From the defaults, raise σ<sub>n</sub> until the true Z′ reaches 0. What do the ±3 SD bands look like at that point? Now keep going. What would happen to your hit calls if you screened like this?</p>
       </div>
     </div>
+  </section>
+
+  <section aria-labelledby="kinetic-h" class="module">
+    <h2 id="kinetic-h">Kinetic assay</h2>
+    <div class="card"><p class="muted" style="margin:0">Coming soon: a second explorer for assays read as a rate, with signal followed over time.</p></div>
   </section>
 
   <footer>BISC 611 Assay Development · University of Delaware · Spring 2027. Simulated data; wells are drawn from normal distributions.</footer>
@@ -562,87 +575,87 @@
     svg.setAttribute("aria-label", "Z prime this run " + fmtZ(zs) + ", true Z prime " + fmtZ(zt) + ", on a scale from minus one to one");
   }
 
-  // ---------- distribution plot ----------
+  // ---------- distribution plot (signal on the vertical axis) ----------
   function drawPlot() {
     if (!cur) return;
     var svg = $("plot");
-    var W = width(svg), H = 304;
-    var L = 12, R = 12;
+    var W = width(svg), H = 500;
+    var L = 48, R = 8, T = 24, B = 44;
     var pos = cur.pos, neg = cur.neg, ps = cur.ps, ns = cur.ns;
 
     var lo = Math.min(ns.m - 4 * ns.s, ps.m - 4 * ps.s, S.mn - 4 * S.sn, S.mp - 4 * S.sp, Math.min.apply(null, pos), Math.min.apply(null, neg));
     var hi = Math.max(ns.m + 4 * ns.s, ps.m + 4 * ps.s, S.mn + 4 * S.sn, S.mp + 4 * S.sp, Math.max.apply(null, pos), Math.max.apply(null, neg));
     var pad = (hi - lo) * 0.02; lo -= pad; hi += pad;
-    var x = function (v) { return L + (v - lo) / (hi - lo) * (W - L - R); };
-
-    var dTop = 26, dBot = 170;          // density area
-    var rowNeg = 206, rowPos = 248;     // dot rows
-    var axisY = 274;
+    var y = function (v) { return T + (hi - v) / (hi - lo) * (H - T - B); };
+    var cw = (W - L - R) / 2, half = cw * 0.42;
+    var cols = [
+      { st: ns, vals: neg, w: wells.neg, c: "neg", cx: L + cw * 0.5, name: "Negative", tm: S.mn, ts: S.sn },
+      { st: ps, vals: pos, w: wells.pos, c: "pos", cx: L + cw * 1.5, name: "Positive", tm: S.mp, ts: S.sp }
+    ];
     var out = "";
 
     // ±3 SD bands (from measured wells)
-    [[ns, "neg"], [ps, "pos"]].forEach(function (p) {
-      var st = p[0], c = p[1];
-      var a = x(st.m - 3 * st.s), b = x(st.m + 3 * st.s);
-      out += el("rect", { x: r1(a), y: dTop, width: r1(Math.max(0, b - a)), height: axisY - dTop, "class": "band-" + c });
-      out += el("line", { x1: r1(a), x2: r1(a), y1: dTop, y2: axisY, "class": "s-" + c, "stroke-width": 1, "stroke-dasharray": "4 3", opacity: 0.8 });
-      out += el("line", { x1: r1(b), x2: r1(b), y1: dTop, y2: axisY, "class": "s-" + c, "stroke-width": 1, "stroke-dasharray": "4 3", opacity: 0.8 });
+    cols.forEach(function (col) {
+      var a = y(col.st.m + 3 * col.st.s), b = y(col.st.m - 3 * col.st.s);
+      out += el("rect", { x: r1(col.cx - half), y: r1(a), width: r1(2 * half), height: r1(Math.max(0, b - a)), "class": "band-" + col.c });
+      [a, b].forEach(function (yy) {
+        out += el("line", { x1: r1(col.cx - half), x2: r1(col.cx + half), y1: r1(yy), y2: r1(yy), "class": "s-" + col.c, "stroke-width": 1, "stroke-dasharray": "4 3", opacity: 0.85 });
+      });
     });
 
-    // separation band or overlap
+    // separation band or overlap, across the whole plot
     var hiS = ps.m >= ns.m ? ps : ns, loS = ps.m >= ns.m ? ns : ps;
     var loEdge = loS.m + 3 * loS.s, hiEdge = hiS.m - 3 * hiS.s;
     var sepOK = hiEdge > loEdge;
-    var a1 = x(Math.min(loEdge, hiEdge)), b1 = x(Math.max(loEdge, hiEdge));
-    out += el("rect", { x: r1(a1), y: dTop, width: r1(Math.max(0, b1 - a1)), height: axisY - dTop, "class": sepOK ? "f-good" : "f-bad" });
-    var mid = (a1 + b1) / 2;
-    var labAnchor = mid < 60 ? "start" : (mid > W - 60 ? "end" : "middle");
-    out += el("text", { x: r1(labAnchor === "start" ? Math.max(a1, L) : labAnchor === "end" ? Math.min(b1, W - R) : mid), y: 16, "text-anchor": labAnchor, "class": "t-strong " + (sepOK ? "c-good" : "c-bad") }, sepOK ? "separation band" : "overlap");
+    var yTop = y(Math.max(loEdge, hiEdge)), yBot = y(Math.min(loEdge, hiEdge));
+    out += el("rect", { x: L, y: r1(yTop), width: r1(W - L - R), height: r1(Math.max(0, yBot - yTop)), "class": sepOK ? "f-good" : "f-bad" });
+    var labY = (yBot - yTop) >= 18 ? (yTop + yBot) / 2 + 4 : yTop - 5;
+    out += el("text", { x: r1(L + (W - L - R) / 2), y: r1(labY), "text-anchor": "middle", "class": "t-strong halo " + (sepOK ? "c-good" : "c-bad") }, sepOK ? "separation band" : "overlap");
 
-    // density curves (each scaled to the same peak height)
-    function curve(m, s, cls, fill, dash) {
-      var N = 140, d = "", peak = dBot - dTop - 8;
-      for (var i = 0; i <= N; i++) {
-        var v = lo + (hi - lo) * i / N;
-        var yv = Math.exp(-0.5 * Math.pow((v - m) / s, 2));
-        d += (i ? " L" : "M") + r1(x(v)) + "," + r1(dBot - yv * peak);
+    // fitted distributions, drawn as violins of equal width
+    function violin(m, s, cx, cls, fill, dash) {
+      var N = 140, right = "", left = [], i, v, w;
+      for (i = 0; i <= N; i++) {
+        v = hi - (hi - lo) * i / N;
+        w = Math.exp(-0.5 * Math.pow((v - m) / s, 2)) * half;
+        right += (i ? " L" : "M") + r1(cx + w) + "," + r1(y(v));
+        left.push(r1(cx - w) + "," + r1(y(v)));
       }
-      if (fill) out += el("path", { d: d + " L" + r1(x(hi)) + "," + dBot + " L" + r1(x(lo)) + "," + dBot + " Z", "class": fill });
-      out += el("path", { d: d, fill: "none", "class": cls, "stroke-width": dash ? 1.5 : 2, "stroke-dasharray": dash ? "5 4" : undefined });
+      var d = right + " L" + left.reverse().join(" L") + " Z";
+      out += el("path", { d: d, "class": (fill || "") + " " + cls, fill: fill ? undefined : "none", "stroke-width": dash ? 1.5 : 1.5, "stroke-dasharray": dash ? "5 4" : undefined });
     }
-    curve(ns.m, ns.s, "s-neg", "f-neg", false);
-    curve(ps.m, ps.s, "s-pos", "f-pos", false);
-    if (showTrue) {
-      curve(S.mn, S.sn, "s-neg", null, true);
-      curve(S.mp, S.sp, "s-pos", null, true);
-    }
-    out += el("line", { x1: L, x2: W - R, y1: dBot, y2: dBot, "class": "ax" });
+    cols.forEach(function (col) { violin(col.st.m, col.st.s, col.cx, "s-" + col.c, "f-" + col.c, false); });
+    if (showTrue) cols.forEach(function (col) { violin(col.tm, col.ts, col.cx, "s-" + col.c, null, true); });
 
     // mean lines
-    [[ns, "neg"], [ps, "pos"]].forEach(function (p) {
-      out += el("line", { x1: r1(x(p[0].m)), x2: r1(x(p[0].m)), y1: dTop, y2: axisY, "class": "s-" + p[1], "stroke-width": 2 });
+    cols.forEach(function (col) {
+      out += el("line", { x1: r1(col.cx - half - 4), x2: r1(col.cx + half + 4), y1: r1(y(col.st.m)), y2: r1(y(col.st.m)), "class": "s-" + col.c, "stroke-width": 2.5 });
     });
 
     // wells
     var rad = S.n <= 24 ? 4 : (S.n <= 48 ? 3.2 : 2.6);
-    out += el("text", { x: L, y: rowNeg - 14, "class": "t-lbl" }, "Negative wells (n = " + S.n + ")");
-    out += el("text", { x: L, y: rowPos - 14, "class": "t-lbl" }, "Positive wells (n = " + S.n + ")");
-    wells.neg.forEach(function (w, i) {
-      out += el("circle", { cx: r1(x(neg[i])), cy: r1(rowNeg + w.j * 7), r: rad, "class": "c-neg", "fill-opacity": 0.85 });
-    });
-    wells.pos.forEach(function (w, i) {
-      out += el("circle", { cx: r1(x(pos[i])), cy: r1(rowPos + w.j * 7), r: rad, "class": "c-pos", "fill-opacity": 0.85 });
+    cols.forEach(function (col) {
+      col.w.forEach(function (w, i) {
+        out += el("circle", { cx: r1(col.cx + w.j * half * 0.45), cy: r1(y(col.vals[i])), r: rad, "class": "c-" + col.c, "fill-opacity": 0.85 });
+      });
     });
 
-    // axis
-    out += el("line", { x1: L, x2: W - R, y1: axisY, y2: axisY, "class": "ax" });
-    niceTicks(lo, hi, W < 440 ? 4 : 8).forEach(function (t) {
-      var xt = r1(x(t));
-      if (xt < L - 0.5 || xt > W - R + 0.5) return;
-      out += el("line", { x1: xt, x2: xt, y1: axisY, y2: axisY + 4, "class": "ax" });
-      out += el("text", { x: xt, y: axisY + 17, "text-anchor": "middle", "class": "t-axis" }, minus(String(t)));
+    // y axis
+    out += el("line", { x1: L, x2: L, y1: T, y2: H - B, "class": "ax" });
+    out += el("line", { x1: L, x2: W - R, y1: H - B, y2: H - B, "class": "ax" });
+    niceTicks(lo, hi, 8).forEach(function (t) {
+      var yt = r1(y(t));
+      if (yt < T - 0.5 || yt > H - B + 0.5) return;
+      out += el("line", { x1: L - 4, x2: L, y1: yt, y2: yt, "class": "ax" });
+      out += el("text", { x: L - 7, y: r1(yt + 4), "text-anchor": "end", "class": "t-axis" }, minus(String(t)));
     });
-    out += el("text", { x: W - R, y: H - 2, "text-anchor": "end", "class": "t-axis" }, "signal (arbitrary units)");
+    out += el("text", { x: 0, y: 0, transform: "translate(12," + r1((T + H - B) / 2) + ") rotate(-90)", "text-anchor": "middle", "class": "t-axis" }, "signal (arbitrary units)");
+
+    // column labels
+    cols.forEach(function (col) {
+      out += el("text", { x: r1(col.cx), y: H - B + 18, "text-anchor": "middle", "class": "t-lbl t-strong c-" + col.c }, col.name);
+      out += el("text", { x: r1(col.cx), y: H - B + 34, "text-anchor": "middle", "class": "t-axis" }, "n = " + S.n);
+    });
 
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     svg.innerHTML = out;
