@@ -1,0 +1,1227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ligand binding explorer · BISC 611</title>
+<meta name="description" content="Interactive saturation binding explorer: set Kd, Bmax, nonspecific binding and the dilution series, fit the data, and see how experiment design limits what you can learn. Leads into Michaelis–Menten kinetics.">
+<style>
+  :root {
+    --ud: #00539F;
+    --bg: #ffffff;
+    --surface: #f4f6f9;
+    --surface-2: #e9edf3;
+    --text: #1a1f29;
+    --muted: #586274;
+    --border: #d5dbe4;
+    --pos: #00539F;
+    --pos-fill: rgba(0, 83, 159, 0.16);
+    --pos-band: rgba(0, 83, 159, 0.07);
+    --neg: #a67c00;
+    --neg-fill: rgba(166, 124, 0, 0.18);
+    --neg-band: rgba(166, 124, 0, 0.08);
+    --good: #1d7f46;
+    --good-fill: rgba(29, 127, 70, 0.16);
+    --warn: #a35f00;
+    --warn-fill: rgba(214, 140, 0, 0.18);
+    --bad: #b8322a;
+    --bad-fill: rgba(184, 50, 42, 0.16);
+    --focus: #00539F;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ud: #6aa8ec;
+      --bg: #10141b;
+      --surface: #19202a;
+      --surface-2: #222b37;
+      --text: #e6e9ef;
+      --muted: #9aa5b6;
+      --border: #2e3846;
+      --pos: #6aa8ec;
+      --pos-fill: rgba(106, 168, 236, 0.20);
+      --pos-band: rgba(106, 168, 236, 0.08);
+      --neg: #ffd200;
+      --neg-fill: rgba(255, 210, 0, 0.16);
+      --neg-band: rgba(255, 210, 0, 0.07);
+      --good: #4cc47f;
+      --good-fill: rgba(76, 196, 127, 0.18);
+      --warn: #f0a63a;
+      --warn-fill: rgba(240, 166, 58, 0.20);
+      --bad: #f0715f;
+      --bad-fill: rgba(240, 113, 95, 0.18);
+      --focus: #6aa8ec;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ud: #6aa8ec; --bg: #10141b; --surface: #19202a; --surface-2: #222b37; --text: #e6e9ef;
+    --muted: #9aa5b6; --border: #2e3846; --pos: #6aa8ec; --pos-fill: rgba(106,168,236,.20);
+    --pos-band: rgba(106,168,236,.08); --neg: #ffd200; --neg-fill: rgba(255,210,0,.16);
+    --neg-band: rgba(255,210,0,.07); --good: #4cc47f; --good-fill: rgba(76,196,127,.18);
+    --warn: #f0a63a; --warn-fill: rgba(240,166,58,.20); --bad: #f0715f; --bad-fill: rgba(240,113,95,.18);
+    --focus: #6aa8ec;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 16px 40px; }
+  header.top {
+    background: #00539F;
+    color: #fff;
+    padding: 18px 0 16px;
+    margin-bottom: 20px;
+  }
+  header.top .wrap { padding-bottom: 0; }
+  .eyebrow { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; opacity: .85; margin: 0 0 4px; }
+  h1 { font-size: clamp(24px, 5vw, 32px); line-height: 1.15; margin: 0 0 6px; }
+  .lede { margin: 0; max-width: 62ch; opacity: .95; }
+  h2 { font-size: 20px; margin: 28px 0 10px; color: var(--ud); }
+  main > section:first-child h2 { margin-top: 0; }
+  h3.sec-h { font-size: 18px; margin: 22px 0 8px; }
+  h4 { font-size: 16px; margin: 0 0 8px; }
+  .module { margin-top: 32px; padding-top: 4px; border-top: 2px solid var(--ud); }
+  .card.intro { margin: 16px 0 18px; }
+  .exp { display: grid; grid-template-columns: minmax(260px, 360px) minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 640px) { .exp { grid-template-columns: 1fr; } }
+  .plot-col .figure { margin-top: 0; }
+  .plot-col .legend { margin-top: 0; }
+  .ctrl-col { display: grid; gap: 12px; }
+  .results { margin-top: 18px; }
+  .results .figure { margin-top: 12px; }
+  .key-line { width: 16px; height: 0; display: inline-block; border-top: 2px solid var(--muted); }
+  .halo { paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+  .card.intro { border-left: 4px solid var(--ud); }
+  .card.intro p:last-child { margin-bottom: 0; }
+  h3 { font-size: 16px; margin: 0 0 8px; }
+  p { margin: 0 0 10px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 14px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
+
+  .ctrl-title { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 6px; }
+  .swatch { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
+  .sw-pos { background: var(--pos); }
+  .sw-neg { background: var(--neg); }
+
+  .field { margin: 8px 0 4px; }
+  .field label { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
+  .field .row { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+  input[type=range] { flex: 1; min-width: 0; accent-color: var(--ud); height: 28px; }
+  input[type=number] {
+    width: 84px; flex: none;
+    padding: 5px 6px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit; font-size: 15px;
+  }
+  input:focus-visible, button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+  button {
+    font: inherit; font-size: 15px;
+    border-radius: 8px;
+    padding: 8px 14px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  button.primary { background: #00539F; border-color: #00539F; color: #fff; }
+  button.primary:hover { background: #00427f; }
+  button:hover { filter: brightness(0.97); }
+  .check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
+
+  .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 720px) { .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .metric { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+  .metric .lbl { font-size: 13px; color: var(--muted); }
+  .metric .val { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .metric .sub { font-size: 13px; color: var(--muted); }
+  .metric.hero { grid-column: span 2; border-width: 2px; }
+  .metric.hero .val { font-size: 34px; }
+  .badge { display: inline-block; font-size: 13px; font-weight: 600; padding: 2px 8px; border-radius: 999px; vertical-align: middle; margin-left: 6px; }
+  .b-good { color: var(--good); background: var(--good-fill); }
+  .b-warn { color: var(--warn); background: var(--warn-fill); }
+  .b-bad  { color: var(--bad);  background: var(--bad-fill); }
+  .hero.good { border-color: var(--good); }
+  .hero.warn { border-color: var(--warn); }
+  .hero.bad  { border-color: var(--bad); }
+
+  .figure { margin-top: 14px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); margin: 6px 0 4px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .key-box { width: 14px; height: 10px; display: inline-block; border-radius: 2px; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  svg text { font-family: inherit; }
+  .t-axis { fill: var(--muted); font-size: 12px; }
+  .t-lbl { fill: var(--text); font-size: 12px; }
+  .t-strong { font-size: 12px; font-weight: 600; }
+  .ax { stroke: var(--border); stroke-width: 1; }
+  .c-pos { fill: var(--pos); } .s-pos { stroke: var(--pos); }
+  .c-neg { fill: var(--neg); } .s-neg { stroke: var(--neg); }
+  .f-pos { fill: var(--pos-fill); } .f-neg { fill: var(--neg-fill); }
+  .band-pos { fill: var(--pos-band); } .band-neg { fill: var(--neg-band); }
+  .f-good { fill: var(--good-fill); } .c-good { fill: var(--good); }
+  .f-warn { fill: var(--warn-fill); } .c-warn { fill: var(--warn); }
+  .f-bad { fill: var(--bad-fill); } .c-bad { fill: var(--bad); }
+  .s-text { stroke: var(--text); } .c-text { fill: var(--text); }
+  .s-muted { stroke: var(--muted); }
+
+  .formula {
+    font-size: 18px; text-align: center; padding: 10px; margin: 8px 0 12px;
+    background: var(--surface); border-radius: 8px; border: 1px solid var(--border);
+    font-family: "Cambria Math", "STIX Two Math", Cambria, Georgia, serif;
+    overflow-x: auto;
+  }
+  ul, ol { padding-left: 22px; margin: 0 0 10px; }
+  li { margin-bottom: 6px; }
+  .try { display: grid; gap: 10px; }
+  .try .card p:last-child { margin-bottom: 0; }
+  .try .btns { margin-top: 8px; }
+  .try button { font-size: 14px; padding: 6px 12px; }
+  footer { margin-top: 30px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ---- additions for the binding page ---- */
+  .exp.wide { grid-template-columns: minmax(0, 1.4fr) minmax(250px, 1fr); }
+  @media (max-width: 720px) { .exp.wide { grid-template-columns: 1fr; } }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin: 0 0 8px; }
+  .seg button { border: 0; border-radius: 0; padding: 6px 12px; font-size: 14px; background: var(--surface); }
+  .seg button + button { border-left: 1px solid var(--border); }
+  .seg button[aria-pressed="true"] { background: #00539F; color: #fff; }
+  select {
+    font: inherit; font-size: 15px; padding: 5px 6px; border: 1px solid var(--border);
+    border-radius: 6px; background: var(--bg); color: var(--text);
+  }
+  .check + .check { margin-left: 0; }
+  .stack-checks { display: grid; gap: 6px; margin-top: 10px; }
+  .key-tri { width: 0; height: 0; display: inline-block; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 10px solid var(--neg); }
+  .key-open { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 2px solid var(--muted); }
+  .key-dash { width: 18px; height: 0; display: inline-block; border-top: 2px dashed var(--text); }
+  .key-thick { width: 18px; height: 0; display: inline-block; border-top: 3px solid var(--pos); }
+  .s-neg-d { stroke: var(--neg); }
+  .s-pos-l { stroke: var(--pos); }
+  .f-none { fill: none; }
+  .occ-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 640px) { .occ-grid { grid-template-columns: 1fr; } }
+  .occ-read { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin: 6px 0 4px; }
+  .occ-read .big { font-size: 30px; font-weight: 650; color: var(--ud); font-variant-numeric: tabular-nums; }
+  table.cmp { width: 100%; border-collapse: collapse; font-size: 15px; margin: 6px 0 12px; }
+  table.cmp th, table.cmp td { text-align: left; vertical-align: top; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+  table.cmp th { color: var(--ud); font-size: 14px; }
+  table.cmp td:first-child { color: var(--muted); font-size: 14px; width: 24%; }
+  .tablewrap { overflow-x: auto; }
+  body.mm .bt { display: none; }
+  body:not(.mm) .mt { display: none; }
+  .mode-note { display: none; margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; background: var(--warn-fill); font-size: 14px; }
+  body.mm .mode-note { display: block; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">BISC 611 · Assay Development</p>
+    <h1>Ligand binding explorer</h1>
+    <p class="lede">How tightly does a ligand bind its receptor, and how many binding sites are there? Design a saturation binding experiment, fit it, and see which choices let you trust K<sub>d</sub> and B<sub>max</sub>.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section aria-labelledby="what-h">
+    <h2 id="what-h">What saturation binding measures</h2>
+    <p>A ligand L binds a receptor R reversibly to form a complex RL. At equilibrium, the dissociation constant K<sub>d</sub> relates the three concentrations:</p>
+    <div class="formula">R + L ⇌ RL &nbsp;&nbsp;&nbsp; K<sub>d</sub> = [R][L] / [RL] = k<sub>off</sub> / k<sub>on</sub></div>
+    <p>Combining this with the total receptor, [R]<sub>T</sub> = [R] + [RL], gives the fraction of receptor that is occupied, and the amount of ligand bound:</p>
+    <div class="formula">θ = [L] / (K<sub>d</sub> + [L]) &nbsp;&nbsp;&nbsp; B = B<sub>max</sub>[L] / (K<sub>d</sub> + [L])</div>
+    <ul>
+      <li><strong>B<sub>max</sub></strong> is the binding you would see with every site occupied. It reports how many sites there are (receptor density, or active protein), not how tightly they bind.</li>
+      <li><strong>K<sub>d</sub></strong> is the free ligand concentration that occupies half the sites. It is a concentration, and a <em>lower</em> K<sub>d</sub> means <em>tighter</em> binding.</li>
+      <li>The curve is a rectangular hyperbola. It rises steeply at first, then bends over toward B<sub>max</sub> but never quite reaches it.</li>
+    </ul>
+    <h3>Total, nonspecific and specific binding</h3>
+    <p>A labeled ligand also sticks to things other than the receptor: the filter, the plate, membranes, other proteins. This <strong>nonspecific binding</strong> is usually low affinity and not saturable over the range tested, so it rises roughly in a straight line with [L]. You measure it in parallel wells that contain a large excess of unlabeled competitor, which blocks the specific sites. Then:</p>
+    <div class="formula">specific binding = total binding − nonspecific binding</div>
+    <h3>Things to keep in mind</h3>
+    <ul>
+      <li><strong>Cover the curve.</strong> To pin down both parameters, your concentrations should span roughly 0.1 to 10 × K<sub>d</sub>, and higher if nonspecific binding allows. If you never get near saturation, B<sub>max</sub> and K<sub>d</sub> cannot be separated.</li>
+      <li><strong>The equation assumes equilibrium.</strong> Incubate long enough, especially at low [L], where binding is slowest to reach equilibrium.</li>
+      <li><strong>It also assumes free [L] ≈ added [L].</strong> If the receptor concentration is not well below K<sub>d</sub>, binding depletes the free ligand and the apparent K<sub>d</sub> shifts. A common rule is to keep bound ligand below about 10% of the ligand added.</li>
+      <li><strong>One class of independent sites.</strong> Multiple site types or cooperativity give curves that this model will fit poorly.</li>
+      <li><strong>Fit with nonlinear regression.</strong> Linear transforms such as the Scatchard plot were useful before computers, but they distort the experimental error. You can see why in the Scatchard view below.</li>
+    </ul>
+    <p class="small muted">References: Hulme EC, Trevethick MA (2010). Ligand binding assays at equilibrium: validation and interpretation. <em>Br J Pharmacol</em> 161(6):1219–1237. Motulsky H, Christopoulos A (2004). <em>Fitting Models to Biological Data Using Linear and Nonlinear Regression.</em> Oxford University Press.</p>
+  </section>
+
+  <section aria-labelledby="occ-h" class="module">
+    <h2 id="occ-h">Occupancy depends only on [L] / K<sub>d</sub></h2>
+    <p class="muted">Divide [L] by K<sub>d</sub> and every receptor–ligand pair falls on the same curve. Move the slider and compare the two views.</p>
+    <div class="card intro">
+      <h4>How to use this section</h4>
+      <p class="small">The slider sets the free ligand concentration as a multiple of K<sub>d</sub>. Both plots show the same curve: on the left with a linear axis, on the right with a logarithmic axis. The shaded stretch is where occupancy runs from 10% to 90%.</p>
+    </div>
+    <div class="field" style="max-width:520px">
+      <label for="occ-r">[L] / K<sub>d</sub></label>
+      <div class="row"><input id="occ-r" type="range" min="0" max="1000" step="1"><input id="occ-n" type="number" min="0.01" max="100" step="any" aria-label="Ligand concentration as a multiple of Kd"></div>
+    </div>
+    <div class="occ-read" aria-live="polite">
+      <span><span class="big" id="occ-pct">50%</span> <span class="muted">of sites occupied</span></span>
+      <span class="small muted" id="occ-msg"></span>
+    </div>
+    <div class="occ-grid">
+      <div class="figure"><svg id="occ-lin" role="img" aria-label="Fraction occupied versus ligand over Kd, linear axis"></svg></div>
+      <div class="figure"><svg id="occ-log" role="img" aria-label="Fraction occupied versus ligand over Kd, logarithmic axis"></svg></div>
+    </div>
+    <p class="small" style="margin-top:10px">Going from 10% to 90% occupancy takes an 81-fold increase in [L], from K<sub>d</sub>/9 to 9 × K<sub>d</sub>. On the log axis the hyperbola becomes a symmetric S-shaped curve centered on K<sub>d</sub>, which is why binding data are usually collected at log-spaced concentrations.</p>
+  </section>
+
+  <section aria-labelledby="exp-h" class="module">
+    <h2 id="exp-h">Saturation binding experiment</h2>
+    <p class="muted"><span class="bt">You add labeled ligand at a dilution series of concentrations, measure total binding and nonspecific binding at each one, and fit the specific binding to find K<sub>d</sub> and B<sub>max</sub>.</span><span class="mt">You add substrate at a dilution series of concentrations, measure the initial rate with enzyme and in a no-enzyme blank, and fit the enzyme-dependent rate to find K<sub>m</sub> and V<sub>max</sub>.</span></p>
+    <p class="mode-note">This experiment is labeled as an enzyme assay. The math is unchanged. <button type="button" id="mode-back" style="font-size:13px;padding:3px 10px;margin-left:6px">Back to binding labels</button></p>
+
+    <div class="card intro">
+      <h4>How to use this page</h4>
+      <p class="small">The sliders on the right set the <em>true</em> behavior of the system (<span class="bt">K<sub>d</sub>, B<sub>max</sub> and nonspecific binding</span><span class="mt">K<sub>m</sub>, V<sub>max</sub> and the blank rate</span>) and the design of your experiment: the top concentration, the dilution factor, how many concentrations, how many replicates, and how noisy each reading is.</p>
+      <p class="small">Each “experiment” draws noisy readings from that system, and the fitted values come from those readings only, just as at the bench. Signal units could be counts per minute, fluorescence, or a change in anisotropy.</p>
+      <p class="small">Switch between the <strong>Linear</strong>, <strong>Log</strong> and <strong>Scatchard</strong> views above the plot. Press <strong>Resample</strong> to repeat the same experiment with fresh noise.</p>
+    </div>
+
+    <div class="exp wide" id="results-h">
+      <div class="plot-col">
+        <div class="seg" role="group" aria-label="Plot view">
+          <button type="button" data-view="lin" aria-pressed="true">Linear</button>
+          <button type="button" data-view="log" aria-pressed="false">Log [<span class="bt">L</span><span class="mt">S</span>]</button>
+          <button type="button" data-view="scat" aria-pressed="false">Scatchard</button>
+        </div>
+        <div class="figure" style="margin-top:0">
+          <div class="legend" id="legend"></div>
+          <svg id="plot" role="img" aria-label="Saturation binding plot"></svg>
+          <p class="muted small" id="plot-cap" style="margin-top:4px"></p>
+        </div>
+      </div>
+      <div class="ctrl-col" role="group" aria-label="Controls">
+        <div class="card">
+          <div class="ctrl-title"><span class="swatch sw-pos"></span><span class="bt">Receptor</span><span class="mt">Enzyme</span></div>
+          <div class="field">
+            <label for="kd-r"><span><span class="bt">K<sub>d</sub></span><span class="mt">K<sub>m</sub></span></span> <span class="muted"><span class="bt">nM</span><span class="mt">µM</span></span></label>
+            <div class="row"><input id="kd-r" type="range" min="0" max="1000" step="1"><input id="kd-n" type="number" min="0.1" max="1000" step="any" aria-label="True dissociation constant"></div>
+          </div>
+          <div class="field">
+            <label for="bmax-r"><span><span class="bt">B<sub>max</sub></span><span class="mt">V<sub>max</sub></span></span> <span class="muted"><span class="bt">signal units</span><span class="mt">signal / min</span></span></label>
+            <div class="row"><input id="bmax-r" type="range" min="50" max="3000" step="10"><input id="bmax-n" type="number" min="50" max="3000" step="10" aria-label="True maximal binding"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="ctrl-title"><span class="swatch sw-neg"></span><span class="bt">Nonspecific binding</span><span class="mt">No-enzyme blank</span></div>
+          <div class="field">
+            <label for="ns-r">Slope <span class="muted"><span class="bt">signal per nM</span><span class="mt">signal/min per µM</span></span></label>
+            <div class="row"><input id="ns-r" type="range" min="0" max="20" step="0.1"><input id="ns-n" type="number" min="0" max="20" step="0.1" aria-label="Nonspecific binding per unit ligand"></div>
+          </div>
+          <div class="stack-checks">
+            <label class="check"><input id="subtract" type="checkbox" checked> <span class="bt">Subtract nonspecific binding before fitting</span><span class="mt">Subtract the blank before fitting</span></label>
+          </div>
+        </div>
+        <div class="card">
+          <div class="ctrl-title">Experiment design</div>
+          <div class="field">
+            <label for="top-r">Top concentration <span class="muted"><span class="bt">nM</span><span class="mt">µM</span></span></label>
+            <div class="row"><input id="top-r" type="range" min="0" max="1000" step="1"><input id="top-n" type="number" min="0.1" max="10000" step="any" aria-label="Top ligand concentration"></div>
+          </div>
+          <div class="field">
+            <label for="nconc-r">Number of concentrations</label>
+            <div class="row"><input id="nconc-r" type="range" min="3" max="16" step="1"><input id="nconc-n" type="number" min="3" max="16" step="1" aria-label="Number of concentrations"></div>
+          </div>
+          <div class="field">
+            <label for="dil">Dilution factor between concentrations</label>
+            <div class="row">
+              <select id="dil" aria-label="Dilution factor">
+                <option value="1.5">1.5-fold</option>
+                <option value="2">2-fold</option>
+                <option value="3">3-fold</option>
+                <option value="3.1623">half-log (3.16-fold)</option>
+                <option value="10">10-fold</option>
+              </select>
+              <span class="small muted" id="range-txt"></span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="reps-r">Replicates per concentration</label>
+            <div class="row"><input id="reps-r" type="range" min="1" max="4" step="1"><input id="reps-n" type="number" min="1" max="4" step="1" aria-label="Replicates per concentration"></div>
+          </div>
+          <div class="field">
+            <label for="noise-r">Noise, SD of each reading <span class="muted">signal units</span></label>
+            <div class="row"><input id="noise-r" type="range" min="0" max="200" step="1"><input id="noise-n" type="number" min="0" max="200" step="1" aria-label="Noise standard deviation"></div>
+          </div>
+          <div class="btns">
+            <button id="resample" class="primary" type="button">Resample</button>
+            <button id="reset" type="button">Reset</button>
+            <label class="check"><input id="show-true" type="checkbox"> Show true curves</label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="results">
+      <div class="metrics" aria-live="polite">
+        <div class="metric hero" id="hero">
+          <div class="lbl">Fitted <span class="bt">K<sub>d</sub></span><span class="mt">K<sub>m</sub></span></div>
+          <div class="val"><span id="kd-fit">–</span><span id="kd-badge" class="badge"></span></div>
+          <div class="sub" id="kd-ci"></div>
+          <div class="sub" id="kd-msg"></div>
+        </div>
+        <div class="metric">
+          <div class="lbl">True <span class="bt">K<sub>d</sub></span><span class="mt">K<sub>m</sub></span></div>
+          <div class="val" id="kd-true">–</div>
+          <div class="sub">set by the slider</div>
+        </div>
+        <div class="metric">
+          <div class="lbl">Fitted <span class="bt">B<sub>max</sub></span><span class="mt">V<sub>max</sub></span></div>
+          <div class="val" id="bmax-fit">–</div>
+          <div class="sub" id="bmax-ci"></div>
+        </div>
+        <div class="metric">
+          <div class="lbl">True <span class="bt">B<sub>max</sub></span><span class="mt">V<sub>max</sub></span></div>
+          <div class="val" id="bmax-true">–</div>
+          <div class="sub">set by the slider</div>
+        </div>
+        <div class="metric">
+          <div class="lbl">Occupancy at lowest conc.</div>
+          <div class="val" id="occ-lo">–</div>
+          <div class="sub" id="occ-lo-sub"></div>
+        </div>
+        <div class="metric">
+          <div class="lbl">Occupancy at top conc.</div>
+          <div class="val" id="occ-hi">–</div>
+          <div class="sub" id="occ-hi-sub"></div>
+        </div>
+        <div class="metric">
+          <div class="lbl">Specific share at top conc.</div>
+          <div class="val" id="spec-share">–</div>
+          <div class="sub"><span class="bt">specific ÷ total binding</span><span class="mt">enzyme rate ÷ total rate</span></div>
+        </div>
+        <div class="metric">
+          <div class="lbl">Readings fitted</div>
+          <div class="val" id="npts">–</div>
+          <div class="sub" id="npts-sub"></div>
+        </div>
+      </div>
+      <div class="figure">
+        <svg id="rangebar" role="img" aria-label="Where the tested concentrations fall relative to Kd"></svg>
+      </div>
+    </div>
+
+    <h3 id="repeat-h" class="sec-h">If you repeated this experiment 2,000 times</h3>
+    <p class="small muted">Same true system, same design, fresh noise each time. This is how far your fitted <span class="bt">K<sub>d</sub></span><span class="mt">K<sub>m</sub></span> can wander by chance alone.</p>
+    <svg id="hist" role="img" aria-label="Histogram of fitted Kd from repeated experiments"></svg>
+    <p id="hist-msg" class="small" style="margin-top:8px"></p>
+
+    <h3 id="try-h" class="sec-h">Try this</h3>
+    <div class="try">
+      <div class="card">
+        <h4>1. Not enough ligand</h4>
+        <p>This experiment stops at a top concentration equal to K<sub>d</sub>, so no site is ever more than half occupied. Load it and read the 95% confidence intervals for K<sub>d</sub> and B<sub>max</sub>. Why can’t the fit tell a tight, sparse receptor from a weak, abundant one? Now raise the top concentration to 1,000 nM and compare.</p>
+        <div class="btns"><button type="button" data-scenario="too-low">Load scenario</button></div>
+      </div>
+      <div class="card">
+        <h4>2. Too much ligand</h4>
+        <p>Now even the lowest concentration is more than 10 × K<sub>d</sub>. What does the plot look like, and what does the fit report? How would you change the dilution series to fix it without adding wells?</p>
+        <div class="btns"><button type="button" data-scenario="too-high">Load scenario</button></div>
+      </div>
+      <div class="card">
+        <h4>3. Nonspecific binding</h4>
+        <p>This ligand is sticky. Load the scenario and look at total binding: does it ever plateau? Then untick <strong>Subtract nonspecific binding</strong> so the fit treats total binding as if it were specific. Which parameter is hurt most, and in which direction?</p>
+        <div class="btns"><button type="button" data-scenario="sticky">Load scenario</button></div>
+      </div>
+      <div class="card">
+        <h4>4. Three views of the same data</h4>
+        <p>Start from the defaults. Find K<sub>d</sub> on the linear plot, then on the log plot. Then switch to the Scatchard view. Which points scatter the most there, and why? Raise the noise to 80 and switch views again.</p>
+        <div class="btns">
+          <button type="button" data-scenario="defaults">Reset to defaults</button>
+          <button type="button" data-scenario="noisy">Load the noisy version</button>
+        </div>
+      </div>
+      <div class="card">
+        <h4>5. Replicates or more concentrations?</h4>
+        <p>You have room for 16 wells (plus their nonspecific wells). Design A uses 8 concentrations in duplicate. Design B uses 16 concentrations, each once, over a similar range. Predict which gives the narrower spread of K<sub>d</sub> in the histogram, then load each and check.</p>
+        <div class="btns">
+          <button type="button" data-scenario="design-a">Load design A</button>
+          <button type="button" data-scenario="design-b">Load design B</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="mm-h" class="module">
+    <h2 id="mm-h">From binding to Michaelis–Menten</h2>
+    <p>The Michaelis–Menten equation for an enzyme has exactly the same shape as the binding equation:</p>
+    <div class="formula">B = B<sub>max</sub>[L] / (K<sub>d</sub> + [L]) &nbsp;&nbsp;⟷&nbsp;&nbsp; v = V<sub>max</sub>[S] / (K<sub>m</sub> + [S])</div>
+    <p>The match is not a coincidence. The rate is v = k<sub>cat</sub>[ES] and V<sub>max</sub> = k<sub>cat</sub>[E]<sub>T</sub>, so v / V<sub>max</sub> = [ES] / [E]<sub>T</sub>: the fraction of enzyme with substrate bound. A rate measurement is an occupancy measurement in disguise.</p>
+    <div class="tablewrap">
+      <table class="cmp">
+        <thead><tr><th scope="col"></th><th scope="col">Equilibrium binding</th><th scope="col">Enzyme kinetics</th></tr></thead>
+        <tbody>
+          <tr><td>What you measure</td><td>Amount of complex, B = [RL]</td><td>Initial rate, v = k<sub>cat</sub>[ES]</td></tr>
+          <tr><td>Plateau</td><td>B<sub>max</sub> = total receptor</td><td>V<sub>max</sub> = k<sub>cat</sub>[E]<sub>T</sub></td></tr>
+          <tr><td>Half-maximal concentration</td><td>K<sub>d</sub> = k<sub>off</sub> / k<sub>on</sub></td><td>K<sub>m</sub> = (k<sub>−1</sub> + k<sub>cat</sub>) / k<sub>1</sub></td></tr>
+          <tr><td>State assumed</td><td>Equilibrium</td><td>Steady state, measured early (initial rate)</td></tr>
+          <tr><td>Free ≈ added</td><td>[R]<sub>T</sub> well below K<sub>d</sub>, so binding doesn’t deplete free ligand</td><td>[E]<sub>T</sub> far below [S], and little substrate used up during the measurement</td></tr>
+          <tr><td>Background to subtract</td><td>Nonspecific binding</td><td>No-enzyme blank (spontaneous substrate breakdown)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The one real difference is in the half-maximal constant. K<sub>m</sub> equals the substrate’s dissociation constant only when k<sub>cat</sub> is much smaller than k<sub>−1</sub>, so that ES falls apart far more often than it goes on to product. Otherwise K<sub>m</sub> is larger than K<sub>d</sub>, and a low K<sub>m</sub> does not by itself prove tight substrate binding.</p>
+    <div class="btns"><button type="button" id="mode-mm" class="primary">Relabel the experiment as an enzyme assay</button></div>
+    <p class="small muted" style="margin-top:8px">This swaps the labels on the experiment above (K<sub>m</sub>, V<sub>max</sub>, [S], initial rate, no-enzyme blank) and leaves every number and the fit unchanged.</p>
+  </section>
+
+  <footer>BISC 611 Assay Development, University of Delaware. Simulated data; no real measurements are used. <a href="../">All modules</a></footer>
+</main>
+<script>
+// Binding math, kept separate from drawing so it can be tested on its own.
+(function (root) {
+  "use strict";
+
+  // Specific binding for one class of independent sites.
+  // L, Kd in the same concentration units; result in the units of Bmax.
+  function hyper(L, Bmax, Kd) { return Bmax * L / (Kd + L); }
+
+  // Concentrations of a serial dilution, lowest first.
+  function dilutionSeries(top, factor, n) {
+    if (!(top > 0) || !(factor > 1) || !(n >= 2)) throw new Error("bad dilution series");
+    var out = [];
+    for (var i = n - 1; i >= 0; i--) out.push(top / Math.pow(factor, i));
+    return out;
+  }
+
+  // Two-sided 95% Student t quantile.
+  var T975 = [NaN, 12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228,
+    2.201, 2.179, 2.160, 2.145, 2.131, 2.120, 2.110, 2.101, 2.093, 2.086,
+    2.080, 2.074, 2.069, 2.064, 2.060, 2.056, 2.052, 2.048, 2.045, 2.042];
+  function t975(df) {
+    if (!(df >= 1)) return NaN;
+    if (df <= 30) return T975[Math.floor(df)];
+    return 1.96 + 2.4 / df; // within 0.003 of the exact value for df > 30
+  }
+
+  // For a fixed Kd the model is linear in Bmax, so Bmax has a closed form.
+  // Returns the least-squares Bmax and residual sum of squares at that Kd.
+  function profile(Ls, ys, Kd) {
+    var sfy = 0, sff = 0, i, f;
+    for (i = 0; i < Ls.length; i++) { f = Ls[i] / (Kd + Ls[i]); sfy += f * ys[i]; sff += f * f; }
+    var Bmax = sfy / sff, rss = 0, r;
+    for (i = 0; i < Ls.length; i++) { r = ys[i] - Bmax * Ls[i] / (Kd + Ls[i]); rss += r * r; }
+    return { Bmax: Bmax, rss: rss };
+  }
+
+  // Least-squares fit of y = Bmax*L/(Kd+L).
+  // Kd is searched on a log grid that reaches 3 decades past the data on each side,
+  // then refined by golden-section search. If the best Kd sits on the edge of that
+  // grid, the data cannot define Kd and `bound` says which side.
+  function fitHyperbola(Ls, ys) {
+    var N = Ls.length;
+    if (N !== ys.length || N < 3) throw new Error("need at least 3 points");
+    var lo = Infinity, hi = 0, i;
+    for (i = 0; i < N; i++) { if (!(Ls[i] > 0)) throw new Error("concentrations must be > 0"); lo = Math.min(lo, Ls[i]); hi = Math.max(hi, Ls[i]); }
+    var a = Math.log10(lo) - 3, b = Math.log10(hi) + 3, G = 120;
+    var best = -1, bestRss = Infinity, grid = [];
+    for (i = 0; i <= G; i++) {
+      var lk = a + (b - a) * i / G, p = profile(Ls, ys, Math.pow(10, lk));
+      grid.push(lk);
+      if (p.rss < bestRss) { bestRss = p.rss; best = i; }
+    }
+    var bound = best === 0 ? "lower" : (best === G ? "upper" : null);
+    var x0 = grid[Math.max(0, best - 1)], x1 = grid[Math.min(G, best + 1)];
+    var gr = (Math.sqrt(5) - 1) / 2;
+    var c = x1 - gr * (x1 - x0), d = x0 + gr * (x1 - x0);
+    var fc = profile(Ls, ys, Math.pow(10, c)).rss, fd = profile(Ls, ys, Math.pow(10, d)).rss;
+    for (i = 0; i < 60; i++) {
+      if (fc < fd) { x1 = d; d = c; fd = fc; c = x1 - gr * (x1 - x0); fc = profile(Ls, ys, Math.pow(10, c)).rss; }
+      else { x0 = c; c = d; fc = fd; d = x0 + gr * (x1 - x0); fd = profile(Ls, ys, Math.pow(10, d)).rss; }
+    }
+    var Kd = Math.pow(10, (x0 + x1) / 2);
+    var p = profile(Ls, ys, Kd);
+    var res = { Kd: Kd, Bmax: p.Bmax, rss: p.rss, N: N, df: N - 2, bound: bound,
+      seKd: NaN, seBmax: NaN, ciKd: [NaN, NaN], ciBmax: [NaN, NaN] };
+    if (bound) return res;
+
+    // Asymptotic standard errors from the Jacobian: cov = s^2 (J'J)^-1.
+    var a11 = 0, a12 = 0, a22 = 0, f, g;
+    for (i = 0; i < N; i++) {
+      f = Ls[i] / (Kd + Ls[i]);                                 // dy/dBmax
+      g = -p.Bmax * Ls[i] / ((Kd + Ls[i]) * (Kd + Ls[i]));      // dy/dKd
+      a11 += f * f; a12 += f * g; a22 += g * g;
+    }
+    var det = a11 * a22 - a12 * a12;
+    if (!(det > 0) || res.df < 1) return res;
+    var s2 = p.rss / res.df;
+    res.seBmax = Math.sqrt(s2 * a22 / det);
+    res.seKd = Math.sqrt(s2 * a11 / det);
+    var t = t975(res.df);
+    res.ciBmax = [p.Bmax - t * res.seBmax, p.Bmax + t * res.seBmax];
+    // Kd is positive and its uncertainty is roughly symmetric on a log scale, so the
+    // interval is built on log(Kd) (delta method): asymmetric, never below zero.
+    var seLog = res.seKd / Kd;
+    res.ciKd = [Kd * Math.exp(-t * seLog), Kd * Math.exp(t * seLog)];
+    return res;
+  }
+
+  // Straight line through the origin, for nonspecific binding.
+  function slopeThroughOrigin(xs, ys) {
+    var sxy = 0, sxx = 0;
+    for (var i = 0; i < xs.length; i++) { sxy += xs[i] * ys[i]; sxx += xs[i] * xs[i]; }
+    return sxy / sxx;
+  }
+
+  root.BindLib = { hyper: hyper, dilutionSeries: dilutionSeries, fitHyperbola: fitHyperbola,
+    slopeThroughOrigin: slopeThroughOrigin, t975: t975, profile: profile };
+})(typeof window !== "undefined" ? window : this);
+</script>
+<script>
+(function () {
+  "use strict";
+  var B = window.BindLib;
+  function $(id) { return document.getElementById(id); }
+
+  // ---------- shared helpers ----------
+  function randn() {
+    var u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  function minus(s) { return String(s).replace(/^-/, "−"); }
+  // Three significant figures, no exponent, thousands separator from 10,000 up.
+  function fmt(v) {
+    if (!isFinite(v)) return "–";
+    var a = Math.abs(v), s;
+    if (a === 0) s = "0";
+    else if (Math.round(a) >= 1000) s = Math.round(v).toLocaleString("en-US");
+    else if (a >= 99.5) s = v.toFixed(0);
+    else if (a >= 9.995) s = v.toFixed(1);
+    else if (a >= 0.9995) s = v.toFixed(2);
+    else s = v.toPrecision(2);
+    return minus(s);
+  }
+  function pct(v) { return isFinite(v) ? (v >= 0.995 && v < 1 ? "> 99" : (v * 100).toFixed(v < 0.1 ? 1 : 0)) + "%" : "–"; }
+  function el(tag, attrs, text) {
+    var s = "<" + tag;
+    for (var k in attrs) if (attrs[k] !== undefined) s += " " + k + '="' + attrs[k] + '"';
+    return text === undefined ? s + "/>" : s + ">" + text + "</" + tag + ">";
+  }
+  function r1(v) { return Math.round(v * 10) / 10; }
+  function niceTicks(lo, hi, count) {
+    var span = hi - lo;
+    if (!(span > 0)) return [lo];
+    var step0 = span / count;
+    var mag = Math.pow(10, Math.floor(Math.log10(step0)));
+    var e = step0 / mag;
+    var step = (e >= 7.5 ? 10 : e >= 3.5 ? 5 : e >= 1.5 ? 2 : 1) * mag;
+    var out = [];
+    for (var v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(+v.toFixed(10));
+    return out;
+  }
+  function decadeTicks(lo, hi) {
+    var out = [];
+    for (var e = Math.ceil(Math.log10(lo) - 1e-9); e <= Math.floor(Math.log10(hi) + 1e-9); e++) out.push(Math.pow(10, e));
+    return out;
+  }
+  function decLabel(v) { return v >= 1 ? Math.round(v).toLocaleString("en-US") : String(+v.toPrecision(1)); }
+  function width(svg) { return Math.max(280, Math.round(svg.parentNode.clientWidth || 600)); }
+  function quant(sorted, q) {
+    var i = (sorted.length - 1) * q, a = Math.floor(i), b = Math.ceil(i);
+    return sorted[a] + (sorted[b] - sorted[a]) * (i - a);
+  }
+  function mmMode() { return document.body.classList.contains("mm"); }
+  function T(bindText, mmText) { return mmMode() ? mmText : bindText; }
+
+  // Range input with min..max mapped on a log scale through 0..1000.
+  function logPos(v, lo, hi) { return Math.round(1000 * Math.log(v / lo) / Math.log(hi / lo)); }
+  function logVal(pos, lo, hi) { return lo * Math.pow(hi / lo, pos / 1000); }
+  function roundNice(v) { return +v.toPrecision(v < 10 ? 2 : 3); }
+
+  // Wire a range + number pair to state[key]; onChange is called after each edit.
+  function bindField(id, state, key, lim, opts, onChange) {
+    var r = $(id + "-r"), num = $(id + "-n");
+    var isLog = !!opts.log, isInt = !!opts.int;
+    function show() {
+      r.value = isLog ? logPos(state[key], lim[0], lim[1]) : state[key];
+      num.value = state[key];
+    }
+    r.addEventListener("input", function () {
+      var v = isLog ? roundNice(logVal(+r.value, lim[0], lim[1])) : +r.value;
+      state[key] = v; num.value = v; onChange();
+    });
+    num.addEventListener("input", function () {
+      var v = parseFloat(num.value);
+      if (!isFinite(v)) return;
+      v = Math.min(lim[1], Math.max(lim[0], v));
+      if (isInt) v = Math.round(v);
+      state[key] = v;
+      r.value = isLog ? logPos(v, lim[0], lim[1]) : v;
+      onChange();
+    });
+    num.addEventListener("change", function () { num.value = state[key]; });
+    return show;
+  }
+
+  // =====================================================================
+  // Occupancy section
+  // =====================================================================
+  var occ = { x: 1 };
+  var OCC_LIM = [0.01, 100];
+  var showOcc = bindField("occ", occ, "x", OCC_LIM, { log: true }, drawOcc);
+
+  function occPlot(svgId, isLog) {
+    var svg = $(svgId);
+    var W = width(svg), H = Math.round(Math.min(260, Math.max(190, W * 0.62)));
+    var Lm = 44, Rm = 10, Tm = 12, Bm = 40;
+    var xlo = isLog ? 0.01 : 0, xhi = isLog ? 100 : 20;
+    var X = isLog
+      ? function (v) { return Lm + (Math.log10(v) - Math.log10(xlo)) / (Math.log10(xhi) - Math.log10(xlo)) * (W - Lm - Rm); }
+      : function (v) { return Lm + (v - xlo) / (xhi - xlo) * (W - Lm - Rm); };
+    var Y = function (f) { return H - Bm - f * (H - Bm - Tm); };
+    var out = "";
+    // 10-90% band
+    var b0 = 1 / 9, b1 = 9;
+    out += el("rect", { x: r1(X(isLog ? b0 : b0)), y: Tm, width: r1(X(b1) - X(b0)), height: H - Bm - Tm, "class": "f-good" });
+    // grid + axes
+    [0, 0.5, 1].forEach(function (f) {
+      out += el("line", { x1: Lm, x2: W - Rm, y1: r1(Y(f)), y2: r1(Y(f)), "class": "ax", "stroke-dasharray": f === 0 ? undefined : "2 3" });
+      out += el("text", { x: Lm - 6, y: r1(Y(f) + 4), "text-anchor": "end", "class": "t-axis" }, f === 0.5 ? "0.5" : String(f));
+    });
+    var ticks = isLog ? decadeTicks(xlo, xhi) : [0, 5, 10, 15, 20];
+    ticks.forEach(function (t) {
+      out += el("line", { x1: r1(X(t)), x2: r1(X(t)), y1: H - Bm, y2: H - Bm + 4, "class": "ax" });
+      out += el("text", { x: r1(X(t)), y: H - Bm + 17, "text-anchor": "middle", "class": "t-axis" }, decLabel(t));
+    });
+    out += el("text", { x: (Lm + W - Rm) / 2, y: H - 4, "text-anchor": "middle", "class": "t-lbl" }, (isLog ? "[L] / Kd, log scale" : "[L] / Kd"));
+    out += el("text", { x: 12, y: (Tm + H - Bm) / 2, "text-anchor": "middle", "class": "t-lbl", transform: "rotate(-90 12 " + ((Tm + H - Bm) / 2) + ")" }, "fraction occupied, θ");
+    // Kd line
+    out += el("line", { x1: r1(X(1)), x2: r1(X(1)), y1: r1(Y(0.5)), y2: H - Bm, "class": "s-muted", "stroke-dasharray": "3 3" });
+    // curve
+    var d = "", n = 200;
+    for (var i = 0; i <= n; i++) {
+      var v = isLog ? Math.pow(10, Math.log10(xlo) + (Math.log10(xhi) - Math.log10(xlo)) * i / n) : xlo + (xhi - xlo) * i / n;
+      d += (i ? "L" : "M") + r1(X(v)) + "," + r1(Y(v / (1 + v)));
+    }
+    out += el("path", { d: d, "class": "s-pos f-none", "stroke-width": 2.5, fill: "none" });
+    // marker
+    var x = occ.x, th = x / (1 + x);
+    if (x <= xhi && x >= xlo) {
+      out += el("line", { x1: r1(X(x)), x2: r1(X(x)), y1: r1(Y(th)), y2: H - Bm, "class": "s-text", "stroke-dasharray": "2 2" });
+      out += el("line", { x1: Lm, x2: r1(X(x)), y1: r1(Y(th)), y2: r1(Y(th)), "class": "s-text", "stroke-dasharray": "2 2" });
+      out += el("circle", { cx: r1(X(x)), cy: r1(Y(th)), r: 6, "class": "c-text" });
+    } else {
+      out += el("text", { x: W - Rm, y: Tm + 14, "text-anchor": "end", "class": "t-lbl t-strong" }, "current point is off this axis →");
+    }
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.innerHTML = out;
+  }
+  function drawOcc() {
+    var x = occ.x, th = x / (1 + x);
+    $("occ-pct").textContent = pct(th);
+    var m;
+    if (x < 0.1) m = "Very little binding. The curve is nearly a straight line here.";
+    else if (x < 0.9) m = "The rising part of the curve.";
+    else if (x <= 1.1) m = "At [L] = Kd, exactly half the sites are occupied.";
+    else if (x < 9) m = "Bending over. Each extra fold of ligand buys less binding.";
+    else m = "Near saturation. Doubling [L] here barely changes occupancy.";
+    $("occ-msg").textContent = m;
+    occPlot("occ-lin", false);
+    occPlot("occ-log", true);
+  }
+
+  // =====================================================================
+  // Saturation experiment
+  // =====================================================================
+  var DEFAULTS = { kd: 10, bmax: 1000, ns: 2, top: 100, nconc: 8, dil: 2, reps: 2, noise: 25, subtract: true };
+  var LIM = { kd: [0.1, 1000], bmax: [50, 3000], ns: [0, 20], top: [0.1, 10000], nconc: [3, 16], reps: [1, 4], noise: [0, 200] };
+  var S = Object.assign({}, DEFAULTS);
+  var view = "lin", showTrue = false;
+  var NSIM = 2000, MAXC = 16, MAXR = 4;
+  // Each reading keeps its standard-normal draw, so moving a slider moves the same
+  // readings instead of drawing new ones. Index: concentration slot * MAXR + replicate.
+  var draws = { tot: [], ns: [] };
+  function resample() {
+    draws.tot = []; draws.ns = [];
+    for (var i = 0; i < MAXC * MAXR; i++) { draws.tot.push(randn()); draws.ns.push(randn()); }
+  }
+  resample();
+
+  var shows = [
+    bindField("kd", S, "kd", LIM.kd, { log: true }, function () { update(true); }),
+    bindField("bmax", S, "bmax", LIM.bmax, {}, function () { update(true); }),
+    bindField("ns", S, "ns", LIM.ns, {}, function () { update(true); }),
+    bindField("top", S, "top", LIM.top, { log: true }, function () { update(true); }),
+    bindField("nconc", S, "nconc", LIM.nconc, { int: true }, function () { update(true); }),
+    bindField("reps", S, "reps", LIM.reps, { int: true }, function () { update(true); }),
+    bindField("noise", S, "noise", LIM.noise, {}, function () { update(true); })
+  ];
+  function syncInputs() {
+    shows.forEach(function (f) { f(); });
+    $("dil").value = String(S.dil === 3.1623 ? "3.1623" : S.dil);
+    $("subtract").checked = S.subtract;
+  }
+  $("dil").addEventListener("change", function () { S.dil = parseFloat($("dil").value); update(true); });
+  $("subtract").addEventListener("change", function (e) { S.subtract = e.target.checked; update(true); });
+  $("resample").addEventListener("click", function () { resample(); update(false); });
+  $("reset").addEventListener("click", function () { setState(DEFAULTS, true); });
+  $("show-true").addEventListener("change", function (e) { showTrue = e.target.checked; drawPlot(); });
+  document.querySelectorAll("[data-view]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      view = b.getAttribute("data-view");
+      document.querySelectorAll("[data-view]").forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+      drawPlot();
+    });
+  });
+
+  var SCENARIOS = {
+    "too-low":   { kd: 50, bmax: 1000, ns: 2, top: 50, nconc: 8, dil: 2, reps: 2, noise: 25, subtract: true, _fresh: true },
+    "too-high":  { kd: 0.3, bmax: 1000, ns: 1, top: 1000, nconc: 6, dil: 3, reps: 2, noise: 40, subtract: true, _fresh: true },
+    "sticky":    { kd: 30, bmax: 1000, ns: 10, top: 300, nconc: 8, dil: 2, reps: 2, noise: 25, subtract: true, _fresh: true },
+    "defaults":  DEFAULTS,
+    "noisy":     { kd: 10, bmax: 1000, ns: 2, top: 100, nconc: 8, dil: 2, reps: 2, noise: 80, subtract: true },
+    "design-a":  { kd: 10, bmax: 1000, ns: 2, top: 200, nconc: 8, dil: 2, reps: 2, noise: 60, subtract: true },
+    "design-b":  { kd: 10, bmax: 1000, ns: 2, top: 200, nconc: 16, dil: 1.5, reps: 1, noise: 60, subtract: true }
+  };
+  document.querySelectorAll("[data-scenario]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var sc = SCENARIOS[b.getAttribute("data-scenario")];
+      if (!sc) throw new Error("unknown scenario");
+      setState(sc, !!sc._fresh);
+      var target = $("results-h");
+      if (target && target.scrollIntoView) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+  function setState(obj, fresh) {
+    Object.keys(DEFAULTS).forEach(function (k) { if (k in obj) S[k] = obj[k]; });
+    syncInputs();
+    if (fresh) resample();
+    update(true);
+  }
+
+  // Simulate one experiment. `z` supplies the standard-normal draws.
+  // Readings: total = specific + nonspecific + noise; nonspecific wells = nonspecific + noise.
+  function simulate(p, zTot, zNs) {
+    var Ls = B.dilutionSeries(p.top, p.dil, p.nconc);
+    var pts = [];
+    for (var i = 0; i < Ls.length; i++) {
+      var L = Ls[i], spec = B.hyper(L, p.bmax, p.kd), nsb = p.ns * L;
+      var nsVals = [], totVals = [];
+      for (var r = 0; r < p.reps; r++) {
+        totVals.push(spec + nsb + p.noise * zTot(i, r));
+        nsVals.push(nsb + p.noise * zNs(i, r));
+      }
+      var nsMean = nsVals.reduce(function (a, b) { return a + b; }, 0) / nsVals.length;
+      pts.push({ L: L, tot: totVals, ns: nsVals, spec: totVals.map(function (t) { return t - nsMean; }) });
+    }
+    var fx = [], fy = [], nx = [], ny = [];
+    pts.forEach(function (pt) {
+      (p.subtract ? pt.spec : pt.tot).forEach(function (v) { fx.push(pt.L); fy.push(v); });
+      pt.ns.forEach(function (v) { nx.push(pt.L); ny.push(v); });
+    });
+    return { Ls: Ls, pts: pts, fit: B.fitHyperbola(fx, fy), nsSlope: B.slopeThroughOrigin(nx, ny), nFit: fx.length };
+  }
+
+  var cur = null;
+  function update(paramsChanged) {
+    cur = simulate(S,
+      function (i, r) { return draws.tot[i * MAXR + r]; },
+      function (i, r) { return draws.ns[i * MAXR + r]; });
+    var f = cur.fit, Ls = cur.Ls, lo = Ls[0], hi = Ls[Ls.length - 1];
+    var cu = T(" nM", " µM");
+
+    $("range-txt").textContent = fmt(lo) + " to " + fmt(hi) + cu;
+    $("kd-true").textContent = fmt(S.kd) + cu;
+    $("bmax-true").textContent = fmt(S.bmax);
+    $("occ-lo").textContent = pct(lo / (lo + S.kd));
+    $("occ-lo-sub").textContent = "[" + T("L", "S") + "] = " + fmt(lo / S.kd) + " × true " + T("Kd", "Km");
+    $("occ-hi").textContent = pct(hi / (hi + S.kd));
+    $("occ-hi-sub").textContent = "[" + T("L", "S") + "] = " + fmt(hi / S.kd) + " × true " + T("Kd", "Km");
+    var specTop = B.hyper(hi, S.bmax, S.kd), nsTop = S.ns * hi;
+    $("spec-share").textContent = pct(specTop / (specTop + nsTop));
+    $("npts").textContent = String(cur.nFit);
+    $("npts-sub").textContent = S.nconc + " conc. × " + S.reps + " repl." + (S.subtract ? T(", NS subtracted", ", blank subtracted") : T(", total binding", ", total rate"));
+
+    var hero = $("hero"), badge = $("kd-badge"), msg = $("kd-msg"), zn, bt, mt;
+    if (f.bound === "upper") {
+      $("kd-fit").textContent = "> " + fmt(hi);
+      $("kd-ci").textContent = "no upper limit";
+      $("bmax-fit").textContent = "–"; $("bmax-ci").textContent = "cannot be estimated";
+      zn = "bad"; bt = "Not defined";
+      mt = "The data never bend toward a plateau, so the fit cannot separate " + T("Kd from Bmax", "Km from Vmax") + ". Go to higher concentrations.";
+    } else if (f.bound === "lower") {
+      $("kd-fit").textContent = "< " + fmt(lo);
+      $("kd-ci").textContent = "no lower limit";
+      $("bmax-fit").textContent = fmt(f.Bmax); $("bmax-ci").textContent = "plateau only";
+      zn = "bad"; bt = "Not defined";
+      mt = "Every concentration is already near saturation, so the data can’t show where half-occupancy is. Go to lower concentrations.";
+    } else {
+      $("kd-fit").textContent = fmt(f.Kd) + cu;
+      $("bmax-fit").textContent = fmt(f.Bmax);
+      if (isFinite(f.ciKd[0])) {
+        var fold = f.ciKd[1] / f.ciKd[0];
+        $("kd-ci").textContent = "95% CI " + fmt(f.ciKd[0]) + " to " + fmt(f.ciKd[1]) + cu;
+        $("bmax-ci").textContent = "95% CI " + fmt(f.ciBmax[0]) + " to " + fmt(f.ciBmax[1]);
+        zn = fold <= 2 ? "good" : (fold <= 5 ? "warn" : "bad");
+        bt = zn === "good" ? "Well defined" : (zn === "warn" ? "Rough" : "Poorly defined");
+        mt = zn === "good"
+          ? "The 95% interval spans less than 2-fold."
+          : "The 95% interval spans " + fmt(fold) + "-fold.";
+      } else {
+        $("kd-ci").textContent = S.noise === 0 ? "no noise, so no uncertainty" : "";
+        $("bmax-ci").textContent = "";
+        zn = "good"; bt = "Exact"; mt = "";
+      }
+    }
+    hero.className = "metric hero " + zn;
+    badge.className = "badge b-" + zn;
+    badge.textContent = bt;
+    msg.textContent = mt;
+
+    drawPlot();
+    drawRangeBar();
+    if (paramsChanged || !lastSim) scheduleSim();
+  }
+
+  // ---------- main plot ----------
+  function legendHTML() {
+    var parts = [];
+    var spec = T("Specific", "Enzyme rate"), tot = T("Total", "Total rate"), nsb = T("Nonspecific", "No-enzyme blank");
+    if (view === "scat") {
+      parts.push('<span><span class="swatch sw-pos"></span>' + (S.subtract ? spec : tot) + "</span>");
+      parts.push('<span><span class="key-thick"></span>fit</span>');
+    } else {
+      if (S.subtract) parts.push('<span><span class="swatch sw-pos"></span>' + spec + "</span>");
+      parts.push('<span><span class="key-open"></span>' + tot + "</span>");
+      parts.push('<span><span class="key-tri"></span>' + nsb + "</span>");
+      parts.push('<span><span class="key-thick"></span>fit</span>');
+    }
+    if (showTrue) parts.push('<span><span class="key-dash"></span>true</span>');
+    return parts.join("");
+  }
+
+  function drawPlot() {
+    if (!cur) return;
+    $("legend").innerHTML = legendHTML();
+    if (view === "scat") { drawScatchard(); return; }
+    var svg = $("plot");
+    var W = width(svg), H = Math.round(Math.min(460, Math.max(280, W * 0.78)));
+    var Lm = 54, Rm = 14, Tm = 16, Bm = 44;
+    var isLog = view === "log";
+    var Ls = cur.Ls, lo = Ls[0], hi = Ls[Ls.length - 1], f = cur.fit;
+    var xlo = isLog ? lo / 2 : 0, xhi = isLog ? hi * 2 : hi * 1.05;
+    var X = isLog
+      ? function (v) { return Lm + (Math.log10(v) - Math.log10(xlo)) / (Math.log10(xhi) - Math.log10(xlo)) * (W - Lm - Rm); }
+      : function (v) { return Lm + (v - xlo) / (xhi - xlo) * (W - Lm - Rm); };
+
+    var fitOK = !f.bound || f.bound === "lower";
+    var specFit = function (L) { return f.bound === "upper" ? NaN : B.hyper(L, f.Bmax, f.Kd); };
+    var nsFit = function (L) { return cur.nsSlope * L; };
+
+    // y range from everything drawn
+    var ys = [0];
+    cur.pts.forEach(function (p) { ys = ys.concat(p.tot, p.ns); if (S.subtract) ys = ys.concat(p.spec); });
+    if (showTrue) ys.push(S.bmax, B.hyper(hi, S.bmax, S.kd) + S.ns * hi);
+    if (fitOK) ys.push(Math.min(f.Bmax, 3 * Math.max.apply(null, ys)));
+    var ymin = Math.min.apply(null, ys), ymax = Math.max.apply(null, ys);
+    var yticks = niceTicks(Math.min(0, ymin), ymax * 1.08, 6);
+    var ylo = Math.min(0, yticks[0]), yhi = Math.max(ymax * 1.08, yticks[yticks.length - 1]);
+    var Y = function (v) { return H - Bm - (v - ylo) / (yhi - ylo) * (H - Bm - Tm); };
+    var clipY = function (v) { return Math.max(Tm - 6, Math.min(H - Bm + 6, Y(v))); };
+
+    var out = "";
+    out += el("clipPath", { id: "clipP" }, el("rect", { x: Lm, y: Tm - 8, width: W - Lm - Rm, height: H - Bm - Tm + 8 }));
+    yticks.forEach(function (t) {
+      out += el("line", { x1: Lm, x2: W - Rm, y1: r1(Y(t)), y2: r1(Y(t)), "class": "ax", "stroke-dasharray": t === 0 ? undefined : "2 3" });
+      out += el("text", { x: Lm - 6, y: r1(Y(t) + 4), "text-anchor": "end", "class": "t-axis" }, minus(fmt(t)));
+    });
+    var xt = isLog ? decadeTicks(xlo, xhi) : niceTicks(0, xhi, 5);
+    xt.forEach(function (t) {
+      out += el("line", { x1: r1(X(t)), x2: r1(X(t)), y1: H - Bm, y2: H - Bm + 4, "class": "ax" });
+      out += el("text", { x: r1(X(t)), y: H - Bm + 17, "text-anchor": "middle", "class": "t-axis" }, isLog ? decLabel(t) : fmt(t));
+    });
+    out += el("line", { x1: Lm, x2: Lm, y1: Tm, y2: H - Bm, "class": "ax" });
+    out += el("text", { x: (Lm + W - Rm) / 2, y: H - 6, "text-anchor": "middle", "class": "t-lbl" },
+      T("[L], free ligand (nM)", "[S], substrate (µM)") + (isLog ? ", log scale" : ""));
+    var ym = (Tm + H - Bm) / 2;
+    out += el("text", { x: 14, y: ym, "text-anchor": "middle", "class": "t-lbl", transform: "rotate(-90 14 " + ym + ")" },
+      T("Bound (signal units)", "Initial rate, v (signal / min)"));
+
+    // curves
+    function path(fn) {
+      var d = "", n = 160, started = false;
+      for (var i = 0; i <= n; i++) {
+        var L = isLog ? Math.pow(10, Math.log10(xlo) + (Math.log10(xhi) - Math.log10(xlo)) * i / n) : xlo + (xhi - xlo) * i / n;
+        var v = fn(L);
+        if (!isFinite(v)) { started = false; continue; }
+        d += (started ? "L" : "M") + r1(X(L)) + "," + r1(Y(v));
+        started = true;
+      }
+      return d;
+    }
+    var g = "";
+    if (showTrue) {
+      g += el("path", { d: path(function (L) { return B.hyper(L, S.bmax, S.kd); }), "class": "s-text", fill: "none", "stroke-width": 1.5, "stroke-dasharray": "5 4" });
+      g += el("path", { d: path(function (L) { return B.hyper(L, S.bmax, S.kd) + S.ns * L; }), "class": "s-muted", fill: "none", "stroke-width": 1.5, "stroke-dasharray": "5 4" });
+      g += el("path", { d: path(function (L) { return S.ns * L; }), "class": "s-neg", fill: "none", "stroke-width": 1.5, "stroke-dasharray": "5 4" });
+    }
+    // nonspecific fit line
+    g += el("path", { d: path(nsFit), "class": "s-neg", fill: "none", "stroke-width": 1.5, "stroke-dasharray": "2 3" });
+    if (S.subtract) {
+      // total = specific fit + nonspecific fit
+      if (f.bound !== "upper") g += el("path", { d: path(function (L) { return specFit(L) + nsFit(L); }), "class": "s-muted", fill: "none", "stroke-width": 1.5 });
+    }
+    // the fitted hyperbola (to specific, or to total when not subtracting)
+    if (f.bound !== "upper") g += el("path", { d: path(specFit), "class": "s-pos", fill: "none", "stroke-width": 3 });
+
+    // Bmax and Kd guides (from the fit)
+    if (!f.bound) {
+      var yB = Y(f.Bmax);
+      if (yB >= Tm) {
+        g += el("line", { x1: Lm, x2: W - Rm, y1: r1(yB), y2: r1(yB), "class": "s-pos", "stroke-dasharray": "6 4", "stroke-width": 1.2 });
+        g += el("text", { x: W - Rm - 4, y: r1(yB - 6), "text-anchor": "end", "class": "t-lbl t-strong halo" }, T("Bmax (fit)", "Vmax (fit)"));
+      }
+      if (f.Kd >= xlo && f.Kd <= xhi) {
+        var xk = r1(X(f.Kd)), yh = r1(Y(f.Bmax / 2));
+        g += el("line", { x1: Lm, x2: xk, y1: yh, y2: yh, "class": "s-pos", "stroke-dasharray": "2 3" });
+        g += el("line", { x1: xk, x2: xk, y1: yh, y2: H - Bm, "class": "s-pos", "stroke-dasharray": "2 3" });
+        g += el("text", { x: xk + 5, y: H - Bm - 6, "class": "t-lbl t-strong halo" }, T("Kd", "Km"));
+        g += el("text", { x: Lm + 4, y: yh - 5, "class": "t-axis halo" }, T("½ Bmax", "½ Vmax"));
+      }
+    }
+    out += el("g", { "clip-path": "url(#clipP)" }, g);
+
+    // points (drawn unclipped but clamped so off-scale points stay visible at the edge)
+    var dots = "", n = cur.pts.length;
+    cur.pts.forEach(function (p, i) {
+      var spread = function (r) { return (r - (S.reps - 1) / 2) * 3; };
+      p.ns.forEach(function (v, r) {
+        var cx = X(p.L) + spread(r), cy = clipY(v);
+        dots += el("path", { d: "M" + r1(cx) + "," + r1(cy - 5) + " L" + r1(cx + 4.5) + "," + r1(cy + 3) + " L" + r1(cx - 4.5) + "," + r1(cy + 3) + " Z", "class": "c-neg", "fill-opacity": 0.85 });
+      });
+      p.tot.forEach(function (v, r) {
+        dots += el("circle", { cx: r1(X(p.L) + spread(r)), cy: r1(clipY(v)), r: 4.2, fill: "none", "class": "s-muted", "stroke-width": 1.6 });
+      });
+      if (S.subtract) p.spec.forEach(function (v, r) {
+        dots += el("circle", { cx: r1(X(p.L) + spread(r)), cy: r1(clipY(v)), r: 4.2, "class": "c-pos" });
+      });
+    });
+    out += dots;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.innerHTML = out;
+    svg.setAttribute("aria-label", T("Binding", "Rate") + " versus concentration, " + (isLog ? "log" : "linear") + " axis");
+    $("plot-cap").textContent = isLog
+      ? T("Same data on a log axis. The specific curve is S-shaped and centered on Kd, and the low concentrations get as much room as the high ones.",
+          "Same data on a log axis. The curve is S-shaped and centered on Km, and the low concentrations get as much room as the high ones.")
+      : T("Each symbol is one well. Specific binding (filled) is total binding (open) minus the mean nonspecific binding (triangles) at that concentration.",
+          "Each symbol is one well. The enzyme rate (filled) is the total rate (open) minus the mean no-enzyme blank (triangles) at that concentration.");
+  }
+
+  // Scatchard: bound/free against bound. The fitted hyperbola becomes the line
+  // B/F = (Bmax - B)/Kd, with slope -1/Kd and x-intercept Bmax.
+  function drawScatchard() {
+    var svg = $("plot");
+    var W = width(svg), H = Math.round(Math.min(460, Math.max(280, W * 0.78)));
+    var Lm = 58, Rm = 14, Tm = 16, Bm = 44;
+    var f = cur.fit, pts = [];
+    cur.pts.forEach(function (p) { (S.subtract ? p.spec : p.tot).forEach(function (b) { pts.push({ x: b, y: b / p.L }); }); });
+    var xs = pts.map(function (p) { return p.x; }), xmax = Math.max.apply(null, xs.concat([S.bmax * (showTrue ? 1.05 : 0)]));
+    if (!f.bound || f.bound === "lower") xmax = Math.max(xmax, Math.min(f.Bmax, 3 * xmax));
+    var xmin = Math.min(0, Math.min.apply(null, xs));
+    // y axis: anchored on the line's intercept, so a few wild low-concentration points
+    // don't squash everything else; points beyond the axis are pinned to its edge.
+    var yRef = [];
+    if (!f.bound) yRef.push(f.Bmax / f.Kd);
+    if (showTrue) yRef.push(S.bmax / S.kd);
+    var ysorted = pts.map(function (p) { return p.y; }).sort(function (a, b) { return a - b; });
+    yRef.push(quant(ysorted, 0.8));
+    var ymax = Math.max.apply(null, yRef) * 1.5;
+    var ymin = Math.min(0, Math.max(quant(ysorted, 0.05), -0.5 * ymax));
+    var xt = niceTicks(xmin, xmax * 1.05, 5), yt = niceTicks(ymin, ymax, 5);
+    var xlo = Math.min(xmin, xt[0]), xhi = Math.max(xmax * 1.05, xt[xt.length - 1]);
+    var ylo = Math.min(ymin, yt[0]), yhi = Math.max(ymax, yt[yt.length - 1]);
+    var X = function (v) { return Lm + (v - xlo) / (xhi - xlo) * (W - Lm - Rm); };
+    var Y = function (v) { return H - Bm - (v - ylo) / (yhi - ylo) * (H - Bm - Tm); };
+    var out = "", clipped = 0;
+    out += el("clipPath", { id: "clipS" }, el("rect", { x: Lm, y: Tm, width: W - Lm - Rm, height: H - Bm - Tm }));
+    yt.forEach(function (t) {
+      out += el("line", { x1: Lm, x2: W - Rm, y1: r1(Y(t)), y2: r1(Y(t)), "class": "ax", "stroke-dasharray": t === 0 ? undefined : "2 3" });
+      out += el("text", { x: Lm - 6, y: r1(Y(t) + 4), "text-anchor": "end", "class": "t-axis" }, fmt(t));
+    });
+    xt.forEach(function (t) {
+      out += el("line", { x1: r1(X(t)), x2: r1(X(t)), y1: H - Bm, y2: H - Bm + 4, "class": "ax" });
+      out += el("text", { x: r1(X(t)), y: H - Bm + 17, "text-anchor": "middle", "class": "t-axis" }, fmt(t));
+    });
+    out += el("line", { x1: r1(X(0)), x2: r1(X(0)), y1: Tm, y2: H - Bm, "class": "ax" });
+    out += el("text", { x: (Lm + W - Rm) / 2, y: H - 6, "text-anchor": "middle", "class": "t-lbl" },
+      T((S.subtract ? "Specific bound" : "Total bound") + ", B (signal units)", "Rate, v (signal / min)"));
+    var ym = (Tm + H - Bm) / 2;
+    out += el("text", { x: 14, y: ym, "text-anchor": "middle", "class": "t-lbl", transform: "rotate(-90 14 " + ym + ")" },
+      T("B / [L]  (signal per nM)", "v / [S]  (rate per µM)"));
+    var g = "";
+    function line(Bm_, Kd_, cls, w, dash) {
+      return el("line", { x1: r1(X(0)), y1: r1(Y(Bm_ / Kd_)), x2: r1(X(Bm_)), y2: r1(Y(0)), "class": cls, "stroke-width": w, "stroke-dasharray": dash });
+    }
+    if (showTrue) g += line(S.bmax, S.kd, "s-text", 1.5, "5 4");
+    if (!f.bound) {
+      g += line(f.Bmax, f.Kd, "s-pos", 3);
+      g += el("text", { x: r1(X(f.Bmax) - 4), y: r1(Y(0) - 8), "text-anchor": "end", "class": "t-lbl t-strong halo" }, T("x-intercept = Bmax", "x-intercept = Vmax"));
+      g += el("text", { x: r1(X(0) + 6), y: r1(Math.max(Tm + 12, Y(f.Bmax / f.Kd) - 6)), "class": "t-lbl t-strong halo" }, T("slope = −1/Kd", "slope = −1/Km"));
+    }
+    out += el("g", { "clip-path": "url(#clipS)" }, g);
+    pts.forEach(function (p) {
+      var y = p.y;
+      if (y > yhi || y < ylo) clipped++;
+      var cy = Math.max(Tm, Math.min(H - Bm, Y(y)));
+      out += el("circle", { cx: r1(X(p.x)), cy: r1(cy), r: 4.2, "class": (y > yhi || y < ylo) ? "s-pos" : "c-pos", fill: (y > yhi || y < ylo) ? "none" : undefined, "stroke-width": 1.6, "fill-opacity": 0.85 });
+    });
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.innerHTML = out;
+    svg.setAttribute("aria-label", "Scatchard plot");
+    $("plot-cap").textContent = T(
+      "Each point is one well, replotted as bound ÷ free against bound. The line is the nonlinear fit drawn in these coordinates, not a linear regression. Dividing by small [L] magnifies the noise at the lowest concentrations.",
+      "Each point is one well, replotted as v ÷ [S] against v (an Eadie–Hofstee plot turned on its side). The line is the nonlinear fit, not a linear regression. Dividing by small [S] magnifies the noise at the lowest concentrations.") +
+      (clipped ? " " + clipped + " point" + (clipped === 1 ? " lies" : "s lie") + " off the axis and " + (clipped === 1 ? "is" : "are") + " drawn open at its edge." : "");
+  }
+
+  // ---------- where the concentrations fall relative to Kd ----------
+  function drawRangeBar() {
+    var svg = $("rangebar");
+    var W = width(svg), H = 78, Lm = 14, Rm = 14, y0 = 26, bh = 14;
+    var lo = 0.001, hi = 1000;
+    var X = function (v) { return Lm + (Math.log10(Math.max(lo, Math.min(hi, v))) + 3) / 6 * (W - Lm - Rm); };
+    var out = "";
+    out += el("rect", { x: r1(X(lo)), y: y0, width: r1(X(0.1) - X(lo)), height: bh, "class": "f-warn", rx: 3 });
+    out += el("rect", { x: r1(X(0.1)), y: y0, width: r1(X(10) - X(0.1)), height: bh, "class": "f-good" });
+    out += el("rect", { x: r1(X(10)), y: y0, width: r1(X(hi) - X(10)), height: bh, "class": "f-warn", rx: 3 });
+    if (W > 440) {
+      out += el("text", { x: r1((X(lo) + X(0.1)) / 2), y: y0 + 11, "text-anchor": "middle", "class": "t-axis" }, "barely bound");
+      out += el("text", { x: r1((X(0.1) + X(10)) / 2), y: y0 + 11, "text-anchor": "middle", "class": "t-axis" }, "the informative range");
+      out += el("text", { x: r1((X(10) + X(hi)) / 2), y: y0 + 11, "text-anchor": "middle", "class": "t-axis" }, "saturated");
+    }
+    [0.001, 0.01, 0.1, 1, 10, 100, 1000].forEach(function (t) {
+      out += el("line", { x1: r1(X(t)), x2: r1(X(t)), y1: y0 + bh, y2: y0 + bh + 4, "class": "ax" });
+      out += el("text", { x: r1(X(t)), y: y0 + bh + 16, "text-anchor": t === lo ? "start" : (t === hi ? "end" : "middle"), "class": "t-axis" }, decLabel(t));
+    });
+    out += el("text", { x: W - Rm, y: H - 2, "text-anchor": "end", "class": "t-axis" }, "[" + T("L", "S") + "] ÷ true " + T("Kd", "Km") + ", log scale");
+    var Ls = cur.Ls;
+    var xa = X(Ls[0] / S.kd), xb = X(Ls[Ls.length - 1] / S.kd);
+    out += el("line", { x1: r1(xa), x2: r1(xb), y1: y0 - 8, y2: y0 - 8, "class": "s-text", "stroke-width": 2 });
+    Ls.forEach(function (L) {
+      out += el("circle", { cx: r1(X(L / S.kd)), cy: y0 - 8, r: 3.5, "class": "c-text" });
+    });
+    out += el("text", { x: r1(Math.min(W - Rm - 2, Math.max(Lm + 2, (xa + xb) / 2))), y: y0 - 15, "text-anchor": "middle", "class": "t-lbl t-strong" }, "your concentrations");
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.innerHTML = out;
+  }
+
+  // ---------- repeated experiments ----------
+  var lastSim = null, simTimer = null;
+  function scheduleSim() {
+    if (simTimer) clearTimeout(simTimer);
+    simTimer = setTimeout(function () { simTimer = null; runSim(); drawHist(); }, 150);
+  }
+  function runSim() {
+    var p = Object.assign({}, S), kds = [], up = 0, down = 0;
+    for (var k = 0; k < NSIM; k++) {
+      var e = simulate(p, randn, randn);
+      if (e.fit.bound === "upper") up++;
+      else if (e.fit.bound === "lower") down++;
+      else kds.push(e.fit.Kd);
+    }
+    kds.sort(function (a, b) { return a - b; });
+    lastSim = { kds: kds, up: up, down: down, kd: p.kd, N: NSIM };
+  }
+  function drawHist() {
+    if (!lastSim) return;
+    var svg = $("hist");
+    var W = width(svg), H = 210, Lm = 14, Rm = 14, top = 24, base = 176;
+    var k = lastSim.kds, kd = lastSim.kd, out = "";
+    var cu = T(" nM", " µM"), name = T("Kd", "Km");
+    if (k.length < 2) {
+      svg.setAttribute("viewBox", "0 0 " + W + " " + 40);
+      svg.innerHTML = el("text", { x: W / 2, y: 24, "text-anchor": "middle", "class": "t-lbl" }, "The fit could not settle on a " + name + " in almost any run.");
+    } else {
+      // log axis spanning the middle 98% of fits and the true value
+      var a = Math.log10(Math.min(kd, quant(k, 0.01))), b = Math.log10(Math.max(kd, quant(k, 0.99)));
+      var pad = Math.max(0.15, (b - a) * 0.08); a -= pad; b += pad;
+      var nb = 40, bins = new Array(nb).fill(0), BW = (b - a) / nb;
+      k.forEach(function (v) { var i = Math.floor((Math.log10(v) - a) / BW); if (i >= 0 && i < nb) bins[i]++; });
+      var maxC = Math.max.apply(null, bins.concat([1]));
+      var X = function (lv) { return Lm + (lv - a) / (b - a) * (W - Lm - Rm); };
+      var lo95 = Math.log10(quant(k, 0.025)), hi95 = Math.log10(quant(k, 0.975));
+      out += el("rect", { x: r1(X(lo95)), y: top, width: r1(X(hi95) - X(lo95)), height: base - top, "class": "f-good" });
+      for (var i = 0; i < nb; i++) {
+        if (!bins[i]) continue;
+        var h = bins[i] / maxC * (base - top - 6);
+        out += el("rect", { x: r1(X(a + i * BW) + 0.5), y: r1(base - h), width: r1(Math.max(1, X(a + (i + 1) * BW) - X(a + i * BW) - 1)), height: r1(h), "class": "c-pos", "fill-opacity": 0.7 });
+      }
+      out += el("line", { x1: Lm, x2: W - Rm, y1: base, y2: base, "class": "ax" });
+      var xt = r1(X(Math.log10(kd)));
+      out += el("line", { x1: xt, x2: xt, y1: top - 8, y2: base, "class": "s-text", "stroke-width": 2 });
+      var anc = xt > W - 80 ? "end" : (xt < 80 ? "start" : "middle");
+      out += el("text", { x: xt, y: top - 11, "text-anchor": anc, "class": "t-lbl t-strong" }, "true " + name + " " + fmt(kd) + cu);
+      // tick labels: decades, plus 1-2-5 if the span is narrow
+      var ticks = [], e0 = Math.floor(a), e1 = Math.ceil(b);
+      var mult = (b - a) < 1.2 ? [1, 2, 5] : [1];
+      for (var e = e0; e <= e1; e++) mult.forEach(function (m) { var lv = e + Math.log10(m); if (lv >= a && lv <= b) ticks.push(lv); });
+      ticks.forEach(function (lv) {
+        out += el("line", { x1: r1(X(lv)), x2: r1(X(lv)), y1: base, y2: base + 4, "class": "ax" });
+        out += el("text", { x: r1(X(lv)), y: base + 17, "text-anchor": "middle", "class": "t-axis" }, fmt(Math.pow(10, lv)));
+      });
+      out += el("text", { x: W - Rm, y: H - 2, "text-anchor": "end", "class": "t-axis" }, "fitted " + name + cu + ", log scale; green = middle 95% of runs");
+      svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+      svg.innerHTML = out;
+    }
+    var N = lastSim.N, txt = "";
+    if (k.length >= 2) {
+      txt = "The median fitted " + name + " was " + fmt(quant(k, 0.5)) + cu + " (true " + fmt(kd) + cu + "), and 95% of runs fell between " +
+        fmt(quant(k, 0.025)) + " and " + fmt(quant(k, 0.975)) + cu + ", a " + fmt(quant(k, 0.975) / quant(k, 0.025)) + "-fold spread.";
+    }
+    if (lastSim.up) txt += " In " + pct(lastSim.up / N) + " of runs the data never bent toward a plateau, so no " + name + " could be fitted.";
+    if (lastSim.down) txt += " In " + pct(lastSim.down / N) + " of runs every concentration looked saturated, so no " + name + " could be fitted.";
+    $("hist-msg").textContent = txt.trim();
+  }
+
+  // ---------- binding / enzyme labels ----------
+  function setMode(mm) {
+    document.body.classList.toggle("mm", mm);
+    $("mode-mm").textContent = mm ? "Back to binding labels" : "Relabel the experiment as an enzyme assay";
+    update(false); drawHist(); drawOcc();
+  }
+  $("mode-mm").addEventListener("click", function () {
+    var mm = !mmMode();
+    setMode(mm);
+    if (mm) { var t = $("exp-h"); if (t && t.scrollIntoView) t.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  });
+  $("mode-back").addEventListener("click", function () { setMode(false); });
+
+  // ---------- start ----------
+  showOcc(); drawOcc();
+  syncInputs(); update(true);
+  var rt = null;
+  window.addEventListener("resize", function () {
+    if (rt) clearTimeout(rt);
+    rt = setTimeout(function () { drawOcc(); drawPlot(); drawRangeBar(); drawHist(); }, 120);
+  });
+})();
+</script>
+</body>
+</html>
