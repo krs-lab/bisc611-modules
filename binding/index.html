@@ -386,19 +386,14 @@
           <div class="sub" id="kd-msg"></div>
         </div>
         <div class="metric">
-          <div class="lbl">True <span class="bt">K<sub>d</sub></span><span class="mt">K<sub>m</sub></span></div>
-          <div class="val" id="kd-true">–</div>
-          <div class="sub">set by the slider</div>
-        </div>
-        <div class="metric">
           <div class="lbl">Fitted <span class="bt">B<sub>max</sub></span><span class="mt">V<sub>max</sub></span></div>
           <div class="val" id="bmax-fit">–</div>
           <div class="sub" id="bmax-ci"></div>
         </div>
         <div class="metric">
-          <div class="lbl">True <span class="bt">B<sub>max</sub></span><span class="mt">V<sub>max</sub></span></div>
-          <div class="val" id="bmax-true">–</div>
-          <div class="sub">set by the slider</div>
+          <div class="lbl">True values <span class="muted">(sliders)</span></div>
+          <div class="val" style="font-size:20px"><span class="bt">K<sub>d</sub></span><span class="mt">K<sub>m</sub></span> <span id="kd-true">–</span></div>
+          <div class="val" style="font-size:20px"><span class="bt">B<sub>max</sub></span><span class="mt">V<sub>max</sub></span> <span id="bmax-true">–</span></div>
         </div>
         <div class="metric">
           <div class="lbl">Occupancy at lowest conc.</div>
@@ -641,6 +636,8 @@
     for (var e = Math.ceil(Math.log10(lo) - 1e-9); e <= Math.floor(Math.log10(hi) + 1e-9); e++) out.push(Math.pow(10, e));
     return out;
   }
+  // Axis tick labels: plain numbers without padded zeros (20, not 20.0).
+  function tick(v) { return minus(Number(v.toPrecision(6)).toLocaleString("en-US", { maximumFractionDigits: 6 })); }
   function decLabel(v) { return v >= 1 ? Math.round(v).toLocaleString("en-US") : String(+v.toPrecision(1)); }
   function width(svg) { return Math.max(280, Math.round(svg.parentNode.clientWidth || 600)); }
   function quant(sorted, q) {
@@ -950,12 +947,12 @@
     out += el("clipPath", { id: "clipP" }, el("rect", { x: Lm, y: Tm - 8, width: W - Lm - Rm, height: H - Bm - Tm + 8 }));
     yticks.forEach(function (t) {
       out += el("line", { x1: Lm, x2: W - Rm, y1: r1(Y(t)), y2: r1(Y(t)), "class": "ax", "stroke-dasharray": t === 0 ? undefined : "2 3" });
-      out += el("text", { x: Lm - 6, y: r1(Y(t) + 4), "text-anchor": "end", "class": "t-axis" }, minus(fmt(t)));
+      out += el("text", { x: Lm - 6, y: r1(Y(t) + 4), "text-anchor": "end", "class": "t-axis" }, tick(t));
     });
     var xt = isLog ? decadeTicks(xlo, xhi) : niceTicks(0, xhi, 5);
     xt.forEach(function (t) {
       out += el("line", { x1: r1(X(t)), x2: r1(X(t)), y1: H - Bm, y2: H - Bm + 4, "class": "ax" });
-      out += el("text", { x: r1(X(t)), y: H - Bm + 17, "text-anchor": "middle", "class": "t-axis" }, isLog ? decLabel(t) : fmt(t));
+      out += el("text", { x: r1(X(t)), y: H - Bm + 17, "text-anchor": "middle", "class": "t-axis" }, isLog ? decLabel(t) : tick(t));
     });
     out += el("line", { x1: Lm, x2: Lm, y1: Tm, y2: H - Bm, "class": "ax" });
     out += el("text", { x: (Lm + W - Rm) / 2, y: H - 6, "text-anchor": "middle", "class": "t-lbl" },
@@ -996,7 +993,7 @@
       var yB = Y(f.Bmax);
       if (yB >= Tm) {
         g += el("line", { x1: Lm, x2: W - Rm, y1: r1(yB), y2: r1(yB), "class": "s-pos", "stroke-dasharray": "6 4", "stroke-width": 1.2 });
-        g += el("text", { x: W - Rm - 4, y: r1(yB - 6), "text-anchor": "end", "class": "t-lbl t-strong halo" }, T("Bmax (fit)", "Vmax (fit)"));
+        g += el("text", { x: Lm + 6, y: r1(yB - 6), "class": "t-lbl t-strong halo" }, T("Bmax (fit)", "Vmax (fit)"));
       }
       if (f.Kd >= xlo && f.Kd <= xhi) {
         var xk = r1(X(f.Kd)), yh = r1(Y(f.Bmax / 2));
@@ -1063,11 +1060,11 @@
     out += el("clipPath", { id: "clipS" }, el("rect", { x: Lm, y: Tm, width: W - Lm - Rm, height: H - Bm - Tm }));
     yt.forEach(function (t) {
       out += el("line", { x1: Lm, x2: W - Rm, y1: r1(Y(t)), y2: r1(Y(t)), "class": "ax", "stroke-dasharray": t === 0 ? undefined : "2 3" });
-      out += el("text", { x: Lm - 6, y: r1(Y(t) + 4), "text-anchor": "end", "class": "t-axis" }, fmt(t));
+      out += el("text", { x: Lm - 6, y: r1(Y(t) + 4), "text-anchor": "end", "class": "t-axis" }, tick(t));
     });
     xt.forEach(function (t) {
       out += el("line", { x1: r1(X(t)), x2: r1(X(t)), y1: H - Bm, y2: H - Bm + 4, "class": "ax" });
-      out += el("text", { x: r1(X(t)), y: H - Bm + 17, "text-anchor": "middle", "class": "t-axis" }, fmt(t));
+      out += el("text", { x: r1(X(t)), y: H - Bm + 17, "text-anchor": "middle", "class": "t-axis" }, tick(t));
     });
     out += el("line", { x1: r1(X(0)), x2: r1(X(0)), y1: Tm, y2: H - Bm, "class": "ax" });
     out += el("text", { x: (Lm + W - Rm) / 2, y: H - 6, "text-anchor": "middle", "class": "t-lbl" },
@@ -1180,13 +1177,17 @@
       out += el("text", { x: xt, y: top - 11, "text-anchor": anc, "class": "t-lbl t-strong" }, "true " + name + " " + fmt(kd) + cu);
       // tick labels: decades, plus 1-2-5 if the span is narrow
       var ticks = [], e0 = Math.floor(a), e1 = Math.ceil(b);
-      var mult = (b - a) < 1.2 ? [1, 2, 5] : [1];
+      var mult = (b - a) < 0.8 ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : ((b - a) < 1.6 ? [1, 2, 5] : [1]);
       for (var e = e0; e <= e1; e++) mult.forEach(function (m) { var lv = e + Math.log10(m); if (lv >= a && lv <= b) ticks.push(lv); });
+      var lastX = -Infinity;
       ticks.forEach(function (lv) {
-        out += el("line", { x1: r1(X(lv)), x2: r1(X(lv)), y1: base, y2: base + 4, "class": "ax" });
-        out += el("text", { x: r1(X(lv)), y: base + 17, "text-anchor": "middle", "class": "t-axis" }, fmt(Math.pow(10, lv)));
+        var tx = X(lv);
+        out += el("line", { x1: r1(tx), x2: r1(tx), y1: base, y2: base + 4, "class": "ax" });
+        if (tx - lastX < 40) return; // skip labels that would collide
+        lastX = tx;
+        out += el("text", { x: r1(tx), y: base + 17, "text-anchor": "middle", "class": "t-axis" }, tick(Math.pow(10, lv)));
       });
-      out += el("text", { x: W - Rm, y: H - 2, "text-anchor": "end", "class": "t-axis" }, "fitted " + name + cu + ", log scale; green = middle 95% of runs");
+      out += el("text", { x: W - Rm, y: H - 2, "text-anchor": "end", "class": "t-axis" }, "fitted " + name + " (" + cu.trim() + "), log scale; green = middle 95% of runs");
       svg.setAttribute("viewBox", "0 0 " + W + " " + H);
       svg.innerHTML = out;
     }
